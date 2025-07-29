@@ -1,50 +1,96 @@
-# Celery App for Asynchronous Task Scheduling
+# Celery App for Asynchronous Task Scheduling (AI Blog + Avatar Automation)
 
-This repository branch contains a separate Celery application specifically for handling background tasks, independent from the main Django application. While the Django app manages web requests, the Celery app is focused on the AI blog generation.
+This branch contains a Celery-based microservice designed to run long-running AI tasks in the background. It mirrors what would otherwise be handled by periodic cron jobs and simulates a production-ready task queue setup.
 
-## Why Separate Celery from Django?
+---
 
-1. **Performance**: By separating Celery from Django, we allow the web server to remain responsive while Celery handles long-running tasks in the background.
-2. **Scalability**: This separation allows both the Django and Celery services to scale independently, adapting to their respective workloads.
+## 🧠 What This Celery App Does
 
-## Running the Celery App Using Docker
+This service automates:
 
-There are two ways to run the Celery app using Docker:
+* ✍️ **AI blog post generation** (English + Nepali via translation)
+* 🖼️ **Image generation** using Gemini AI
+* 🔊 **Voice synthesis** in both English & Nepali using `gTTS`
+* 🎵 **Audio conversion** to `.wav` using `ffmpeg`
+* ☁️ **Cloud upload** (to Cloudinary) for all assets
+* 🤖 **Lip-sync animation** with Rhubarb via secondary server
+* 📬 **Final blog posting** with `for_avatar` payload to main API
 
-### Option 1: Pull and Run the Docker Image from Docker Hub
+All these happen **asynchronously**, offloading compute-heavy tasks from the main app.
 
-1. **Pull the image**:
-   ```bash
-   docker pull roshan4004/celery-api-caller:latest
-   ```
-   Then, continue with creating continer and then running.
+---
 
+## 🚀 Why a Separate Celery Service?
 
-### Option 2: Build the Image Locally and Run It
+1. **Performance**: Keeps your main app responsive by offloading heavy tasks.
+2. **Modularity**: Easier to maintain, test, and scale this logic separately.
+3. **Scalability**: Future-proof — can plug into any Django or FastAPI backend as needed.
 
-1. **Clone the repository**:
-   ```bash
-   git clone -b celery_seperate https://github.com/your-repo.git
-   cd your-repo
-   ```
+---
 
-2. **Build the Docker image**:
-   ```bash
-   docker-compose up --build
-   ```
+## 🐳 Running the Celery App via Docker
 
-
-### Environment Configuration
-
-Make sure to create an `.env` file with the following configurations:
+### Option 1: Pull from Docker Hub
 
 ```bash
-REDIS_URL=redis://:password@hostname:port/0
-# Other environment variables required for the Celery app
+docker pull roshan4004/celery-api-caller\:latest
+
+# Then run as needed
+
 ```
 
-## Notes
+---
 
-- Ensure the Redis service is up and running, as Celery relies on Redis to manage task queues.
-- For development purposes, you can add a shared network with the Django app to simulate production environments, ensuring communication between Celery and Django.
+### Option 2: Build Locally
 
+```bash
+git clone -b celery\_seperate [https://github.com/your-repo.git](https://github.com/your-repo.git)
+cd your-repo
+docker-compose up --build
+```
+
+---
+
+## ⚙️ Environment Configuration
+
+Create an `.env` file with:
+
+```env
+REDIS\_URL=redis\://\:password\@hostname\:port/0
+BLOG\_API\_URL=[https://your-api.com/blog/post](https://your-api.com/blog/post)
+AVATAR\_API=[https://your-api.com/voice/trigger](https://your-api.com/voice/trigger)
+GEMINI\_API\_KEY=your-key
+CLOUDINARY\_CLOUD\_NAME=your-name
+CLOUDINARY\_API\_KEY=your-key
+CLOUDINARY\_API\_SECRET=your-secret
+BLOG\_GEN\_SECRET=some-secret-to-validate-trigger
+```
+
+You may also need to:
+
+* Install **FFmpeg** (for audio conversion)
+* Have **rhubarb-lip-sync** installed on the avatar server
+* Use **ngrok** or public IP if calling localhost APIs across services
+
+---
+
+## 📝 Notes
+
+* Redis is required for Celery to manage the task queue.
+* This app is intentionally separated from the main Django service to show clean microservice-style architecture.
+* The actual background logic was originally executed via a cloud-based cronjob service but refactored here to demonstrate Celery usage for portfolio/production purposes.
+
+---
+
+## 📁 Project Structure
+
+```
+celery\_app/
+├── tasks.py            # All background job logic
+├── celery.py           # Celery app config
+├── Dockerfile
+├── requirements.txt
+├── .env
+```
+
+✅ This setup is ready to plug into a full backend or run standalone as a background microservice.

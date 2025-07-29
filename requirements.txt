@@ -1,5 +1,7 @@
 celery==5.2.7
-requests==2.26.0
 redis==4.3.4
+requests==2.26.0
 python-dotenv
 google-generativeai
+cloudinary
+gTTS
