@@ -47,7 +47,6 @@
             <div class="card p-8">
                 <form method="post" id="register" onSubmit="return checkPassword()" enctype='multipart/form-data'>
                     {% csrf_token %}
-                    <input value="" name="sent_otp" id="sent_otp" hidden>
                     <input value="" name="sent_email" id="sent_email" hidden>
 
                     <!-- Step 1: Basic Information -->
@@ -249,10 +248,28 @@
 
         // Step Navigation
         function nextStep() {
-            if (validateStep1()) {
-                currentStep = 2;
-                updateStepDisplay();
-            }
+            if (!validateStep1()) return;
+            $.ajax({
+                type: "POST",
+                url: "{% url 'register' %}",
+                data: {
+                    email: $('#email').val(),
+                    otp: $('#otp').val(),
+                    csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val(),
+                    form: "check_otp",
+                },
+                success: function(data) {
+                    if (data.msg == "OK") {
+                        currentStep = 2;
+                        updateStepDisplay();
+                    } else {
+                        showToast('Wrong or expired OTP', 'error');
+                    }
+                },
+                error: function() {
+                    showToast('Internal Error, please try again later', 'error');
+                }
+            });
         }
 
         function prevStep() {
@@ -297,11 +314,6 @@
 
             if (password1 !== password2) {
                 showToast('Passwords do not match','error');
-                return false;
-            }
-
-            if (document.getElementById('sent_otp').value !== otp) {
-                showToast('Invalid OTP','error');
                 return false;
             }
 
@@ -397,7 +409,6 @@
                     success: function(data) {
                         $('#loadingbar').css("display", "none");
                         if (data.msg != "Error") {
-                            $('#sent_otp').val(data.otp_sent);
                             $('#sent_email').val(email);
                             console.log($('#sent_email').val());
                             $('#otp_info').removeClass('error-message').addClass('success-message');
@@ -456,13 +467,7 @@
         // Form validation
         function checkPassword() {
             if ($('#password1').val() == $('#password2').val()) {
-                if ($("#sent_otp").val() == $('#otp').val()) {
-                    return true;
-                } else {
-                    $("#otp_info2").css("display", "block");
-                    $("#otp_info2").html("<i class='fas fa-exclamation-triangle mr-1'></i><strong>Invalid OTP</strong>");
-                    return false;
-                }
+                return true;
             } else {
                 showError("Passwords do not match");
                 return false;

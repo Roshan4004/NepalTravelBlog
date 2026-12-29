@@ -23,6 +23,9 @@ CLOUDINARY_KEY=os.environ.get("api_key_cloudinary")
 CLOUDINARY_SECRET=os.environ.get("api_secret")
 POST_AI=os.environ.get("POST_AI")
 GET_TITLES=os.environ.get("GET_TITLES")
+POST_AI_KEY=os.environ.get("POST_AI_KEY","")
+GEMINI_MODEL=os.environ.get("GEMINI_MODEL","gemini-3.8-flash")
+CLOUDINARY_PROXY=os.environ.get("CLOUDINARY_PROXY")
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -34,11 +37,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 
 
-SECRET_KEY="ok"
+SECRET_KEY=os.environ['SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG','False').lower()=='true'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS','localhost,127.0.0.1,neptravelblog.pythonanywhere.com').split(',')
 
 
 # Application definition
@@ -116,7 +119,7 @@ CORS_ALLOW_CREDENTIALS = True
 #     'default': dj_database_url.parse(os.environ.get("DATABASE_URL"),conn_max_age=600)
 # }
 
-if not DEBUG:
+if os.environ.get('USE_DATABASE_URL','False').lower()=='true':
     DATABASES = {'default': dj_database_url.parse(os.environ.get('DATABASE_URL'))}
 else:
     DATABASES = {

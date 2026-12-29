@@ -15,7 +15,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view
 import base64
 from django.core.mail import send_mail
-import re, os
+import re, os, hmac
 import requests
 from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings # To access MEDIA_ROOT
@@ -26,8 +26,10 @@ cloudinary.config(
   cloud_name = CLOUDINARY_NAME,
   api_key =CLOUDINARY_KEY,
   api_secret = CLOUDINARY_SECRET,
-  api_proxy = "http://proxy.server:3128"
 )
+#for pythonanywhere
+if settings.CLOUDINARY_PROXY:
+    cloudinary.config(api_proxy = settings.CLOUDINARY_PROXY)
 
 import cloudinary.uploader
 
@@ -62,7 +64,9 @@ def PostDetail(request,pk):
             new_body=request.POST.get('new_body')
             post=Post.objects.get(id=pk)
             try:
-                comment=Comment.objects.filter(post=post,id=request.POST.get('cmnt_id')).first()
+                comment=Comment.objects.get(post=post,id=request.POST.get('cmnt_id'))
+                if comment.user!=request.user:
+                    return JsonResponse({'msg':'Error'})
                 comment.body=new_body
                 comment.save(update_fields=['body'])
                 updated_body=comment.body
@@ -80,7 +84,7 @@ def PostDetail(request,pk):
                     comment.delete()
                     response={'msg':"done"}
                 else:
-                    response={'msg':"Error"}
+                    response={'msg':'Error'}
                 return JsonResponse(response)
             except:
                 response={'msg':'Error'}
@@ -141,7 +145,10 @@ def PostDetail(request,pk):
 
 #Updating posts
 def UpdatePost(request,pk):
-    post=Post.objects.get(id=pk)
+    post=get_object_or_404(Post,id=pk)
+    if request.user!=post.author:
+        messages.error(request,'You can only edit your own posts')
+        return redirect('blogdetail',pk=pk)
     context={'post':post,'form':PostForm(request.POST or None, instance=post)}
     if request.method=="POST":
         content_old=Post.objects.get(id=pk).content
@@ -152,7 +159,7 @@ def UpdatePost(request,pk):
         content=request.POST.get('content')
         new_content=content
         old_imgs=[]
-        new_imgs=[]
+        new_imgs=re.findall(r"<img[^>]* src=\"([^\"]*)\"[^>]*>", content)
         for url in re.findall(r"<img[^>]* src=\"([^\"]*)\"[^>]*>", content_old):
             old_imgs.append(url)
         # for url in re.findall(r"<img[^>]* src=\"([^\"]*)\"[^>]*>", content):
@@ -285,6 +292,9 @@ from PIL import Image
 
 @api_view(['POST'])
 def post_ai(request):
+    sent_key=request.headers.get('X-API-Key','')
+    if not settings.POST_AI_KEY or not hmac.compare_digest(sent_key.encode(),settings.POST_AI_KEY.encode()):
+        return Response({"msg":"Invalid API key"},status=403)
     title=request.data.get('title')
     local_body=request.data.get('local_body')
     main_img=request.data.get("main_img")

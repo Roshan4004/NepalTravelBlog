@@ -6,92 +6,99 @@ import uuid
 from django.conf import settings
 from django.core.mail import send_mail
 from django.http import JsonResponse
-import math, random,json
+import json, secrets, time
+
+OTP_VALID_SECONDS = 10 * 60
+OTP_MAX_TRIES = 5
+
+#Send OTP and keep it in session
+def send_otp(request, email, purpose):
+    otp=generateOTP()
+    htmlgen = f'Dear User, <br> Please Enter below <strong>OTP</strong> to {purpose} your NepTravelBlog account <br><h2>Your OTP is <strong>{otp}</strong></h2>'
+    try:
+        send_mail('Verification for NepTravelBlog Account',f'{otp}',settings.EMAIL_HOST_USER,[email], fail_silently=False, html_message=htmlgen)
+    except Exception as e:
+        print(f"OTP mail failed: {e}")
+        return JsonResponse({'msg':'Error'})
+    request.session['otp']={'code':otp,'email':email,'expires':time.time()+OTP_VALID_SECONDS,'tries':0}
+    request.session.pop('otp_verified_email',None)
+    return JsonResponse({'msg':'OTP Sent Successfully!'})
+
+#Check OTP
+def check_otp(request, email, code):
+    otp=request.session.get('otp')
+    if not otp or not email:
+        return False
+    if time.time()>otp['expires'] or otp['tries']>=OTP_MAX_TRIES:
+        del request.session['otp']
+        return False
+    if otp['email']!=email or not secrets.compare_digest(otp['code'].encode(),str(code or '').encode()):
+        otp['tries']+=1
+        request.session['otp']=otp
+        return False
+    del request.session['otp']
+    request.session['otp_verified_email']=email
+    return True
 
 #Login User
 def login1(request):
     if is_ajax(request=request):
-        otp=generateOTP()
+        username=request.POST.get("username")
+        email=request.POST.get("email")
         if request.POST.get("form")=="otp":
-            email_ajax=request.POST.get("email")
-            htmlgen = f'Dear User, <br> Please Enter below <strong>OTP</strong> to verify your NepTravelBlog account <br><h2>Your OTP is <strong>{otp}</strong></h2>'
-            try:
-                send_mail('Verification for NepTravelBlog Account',f'{otp}',settings.EMAIL_HOST_USER,[email_ajax], fail_silently=False, html_message=htmlgen)
-                response={'otp_sent':otp,'msg':'OTP Sent Successfully!'}
-            except:
-                response={'otp_sent':'','msg':'Error'}
-            return JsonResponse(response)
+            return send_otp(request,email,'verify')
         elif request.POST.get("form")=="verify":
-            username=request.POST.get("username")
-            email=request.POST.get("email")
             obj=User.objects.filter(username=username,email=email).first()
-            if obj is not None:
-                profile_obj=Profile.objects.filter(user=obj).first()
+            profile_obj=Profile.objects.filter(user=obj).first() if obj else None
+            if profile_obj is not None and check_otp(request,email,request.POST.get("otp")):
+                request.session.pop('otp_verified_email',None)
                 profile_obj.is_verified=True
                 profile_obj.save(update_fields=["is_verified"])
-                response={'msg':'','error':''}
-                return JsonResponse(response)
-                return render(request,'accounts/otp.html',context)
-            else:
-                response={'msg':'error','error':'Credentials are wrong, could not verify'}
-                return JsonResponse(response)
-        response={'otp_sent':'','msg':'Error'}
-        return JsonResponse(response)
+                return JsonResponse({'msg':'','error':''})
+            return JsonResponse({'msg':'Error','error':'Wrong or expired OTP'})
+        return JsonResponse({'msg':'Error'})
     if request.method== 'POST':
         username = request.POST.get('username')
         password = request.POST.get('password')
         user = auth.authenticate(username=username,password=password)
-        user_obj=User.objects.filter(username=username).first()
-        profile_obj = Profile.objects.filter(user=user_obj).first()
-        if user_obj is None:
-            messages.error(request,'User Not found..')
-            return redirect('login1')
-        
-        if not profile_obj.is_verified:
-            context={'username':username,'email':user_obj.email,'verified':'False'}
-            return render(request,'accounts/otp.html',context)
-
-        if user is not None:
-            auth.login(request,user)
-            list(messages.get_messages(request))
-            messages.info(request,'Logged in Successfully..')
-            return redirect("blog")
-        else:
+        if user is None:
             list(messages.get_messages(request))
             messages.error(request,'Check your Credentials..')
             return redirect("login1")
+        profile_obj = Profile.objects.filter(user=user).first()
+        if profile_obj is not None and not profile_obj.is_verified:
+            context={'username':username,'email':user.email,'verified':'False'}
+            return render(request,'accounts/otp.html',context)
+        auth.login(request,user)
+        list(messages.get_messages(request))
+        messages.info(request,'Logged in Successfully..')
+        return redirect("blog")
     else:
-        return render(request,'accounts/login1.html')    
-    
+        return render(request,'accounts/login1.html')
+
 #Register User for creating ac
 def register(request):
     if is_ajax(request=request):
-        otp=generateOTP()
+        email=request.POST.get("email")
         if request.POST.get("form")=="otp":
-            email_ajax=request.POST.get("email")
-            htmlgen = f'Dear User, <br> Please Enter below <strong>OTP</strong> to create your NepTravelBlog account <br><h2>Your OTP is <strong>{otp}</strong></h2>'
-            try:
-                send_mail('Verification for NepTravelBlog Account',f'{otp}',settings.EMAIL_HOST_USER,[email_ajax], fail_silently=False, html_message=htmlgen)
-                response={'otp_sent':otp,'msg':'OTP Sent Successfully!'}
-            except:
-                response={'otp_sent':'','msg':'Error'}
-            return JsonResponse(response)
-        response={'otp_sent':'','msg':'Error'}
-        return JsonResponse(response)
+            return send_otp(request,email,'create')
+        elif request.POST.get("form")=="check_otp":
+            if request.session.get('otp_verified_email')==email or check_otp(request,email,request.POST.get("otp")):
+                return JsonResponse({'msg':'OK'})
+        return JsonResponse({'msg':'Error'})
     if request.method == 'POST':
         first_name = request.POST.get('fname')
         last_name = request.POST.get('lname')
         username = request.POST.get('username')
         password2 = request.POST.get('password2')
         email = request.POST.get('email')
-        otp= request.POST.get('otp')
-        sent_otp=request.POST.get('sent_otp')
         country=request.POST.get('country')
         local_body=request.POST.get('local_body')
         bio=request.POST.get('bio')
         profile_image=request.FILES.get('main_img')
         links={"twitter":request.POST.get('twitter',"None"),"instagram":request.POST.get('instagram',"None"),"facebook":request.POST.get('facebook',"None"),"youtube":request.POST.get('youtube',"None")}
-        if otp==sent_otp:
+        if email and request.session.get('otp_verified_email')==email:
+            del request.session['otp_verified_email']
             if User.objects.filter(username=username).exists():
                 prev_obj=User.objects.get(username=username)
                 if Profile.objects.filter(user=prev_obj).first() is not None:    
@@ -126,6 +133,9 @@ def register(request):
 def profile_update(request,pk):
     context={}
     if request.method=="POST":
+        if not request.user.is_authenticated or pk!=request.user.username:
+            messages.error(request,"You aren't allowed to do that")
+            return redirect("blog")
         fname=request.POST.get("fname")
         lname=request.POST.get("lname")
         main_img=request.FILES.get("main_img")
@@ -199,11 +209,7 @@ def is_ajax(request):
     return request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest'
 
 def generateOTP() :
-     digits = "0123456789"
-     OTP = ""
-     for i in range(6) :
-         OTP += digits[math.floor(random.random() * 10)]
-     return OTP
+     return f"{secrets.randbelow(10**6):06d}"
 
 def onboarding(request):
     if request.method == "POST":

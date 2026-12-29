@@ -1,15 +1,14 @@
 from celery import shared_task
 import requests, os, re
-from blogg.settings import GEMINI_KEY, POST_AI, GET_TITLES
-import google.generativeai as genai, base64
-
-genai.configure(api_key=GEMINI_KEY)
-model = genai.GenerativeModel("gemini-1.5-flash")
+from urllib.parse import quote
+from blogg.settings import GEMINI_KEY, GEMINI_MODEL, POST_AI, POST_AI_KEY, GET_TITLES
+from google import genai
+import base64
 
 def get_blog_titles():
     url = GET_TITLES
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=60)
         response.raise_for_status()
         return response.json()
     except requests.RequestException as e:
@@ -76,16 +75,17 @@ A serene lakeside café in Pokhara at sunrise, with still waters of Phewa Lake r
 """
 
     try:
-        ai_response = model.generate_content(prompt)
+        client = genai.Client(api_key=GEMINI_KEY, http_options={"timeout": 120000})
+        ai_response = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
         final_resp=parse_ai_response(ai_response.text)
         return final_resp
     except Exception as e:
         print(f"AI call failed: {str(e)}")
-        return None, None
+        return None
 
 def generate_image(image_prompt):
-    url = f"https://image.pollinations.ai/prompt/{image_prompt}?width=768&height=800&model=FLUX&seed=1"
-    response = requests.get(url)
+    url = f"https://image.pollinations.ai/prompt/{quote(image_prompt, safe='')}?width=768&height=800&model=FLUX&seed=1"
+    response = requests.get(url, timeout=180)
 
     if response.status_code == 200:
         image_base64 = base64.b64encode(response.content).decode('utf-8')
@@ -104,7 +104,7 @@ def post_blog(title, content, address, image_base64):
     }
     
     try:
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers={"X-API-Key": POST_AI_KEY}, timeout=180)
         response.raise_for_status()
         return response.text
     except requests.RequestException as e:
@@ -113,8 +113,9 @@ def post_blog(title, content, address, image_base64):
 
 @shared_task
 def cron_blog_writer():
-    blog_titles = get_blog_titles()['data']
-    if blog_titles or blog_titles==[]:
+    titles_response = get_blog_titles()
+    if titles_response:
+        blog_titles = titles_response['data']
         final_resp = generate_blog_content_and_image_prompt(blog_titles)
         if final_resp:
             image_base64 = generate_image(final_resp['image_prompt'])
