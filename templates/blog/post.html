@@ -1,196 +1,67 @@
+{% extends 'base.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Create Post | Travel to Nepal</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/static/blog/new-design/main.css">
-  <link rel="stylesheet" href="/static/blog/new-design/header.css">
-  <style>
-.ui-autocomplete {
-  max-height: 200px;
-  overflow-y: auto;
-  background-color: white;
-  border: 1px solid var(--border-color);
-  font-family: 'Open Sans', sans-serif;
-  box-sizing: border-box;
-  z-index: 9999 !important;
-}
+{% block title %}{% if post %}Edit story{% else %}Write a story{% endif %} | Travel to Nepal{% endblock %}
 
-.ui-menu-item {
-  padding: 8px 12px;
-  cursor: pointer;
-}
+{% block main %}
+<div class="wrap">
+  <div class="page-head">
+    {% if post %}
+      <h1>Edit your story</h1>
+    {% else %}
+      <h1>Write a story</h1>
+      <p>Tell people about a place you've been to in Nepal.</p>
+    {% endif %}
+  </div>
 
-.ui-menu-item:hover {
-  background-color: var(--highlighted-bg);
-}
-
-
-  </style>
-</head>
-<body class="primary-bg min-h-screen">
-
-
-  {% include 'blog/header-nav.html' %}
-
-  <main class="container mx-auto px-4 py-10">
-    <div class="max-w-5xl mx-auto secondary-bg rounded-xl shadow-lg p-8">
-      <h1 class="text-3xl font-bold mb-6 accent-text text-center">📍 Share Your Travel Story</h1>
-
-      <form method="POST" enctype="multipart/form-data" onsubmit="return form_validation()" class="space-y-6">
-        {% csrf_token %}
-
-        <div class="flex justify-left">
-          <div  class="w-full md:w-1/2">
-            <label for="title" class="block font-semibold mb-2 primary-text">Title*</label>
-            <input type="text" id="title" name="title" maxlength="50" required
-                  placeholder="Enter title here"
-                  class="w-full border border-color rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-300 secondary-bg">
-          </div>
-        </div>
-
-        <div class="grid md:grid-cols-2 gap-6">
-          <div>
-            <label for="local_body" class="block font-semibold mb-2 primary-text">Local Body Name*</label>
-            <input type="text" id="local_body" name="local_body" required
-                   placeholder="Start typing..."
-                   class="w-full border border-color rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-300 secondary-bg">
-            <p id="value_check" class="text-sm mt-1 text-yellow-700">Must match an official name.</p>
-          </div>
-
-          <div>
-            <label for="local_name" class="block font-semibold mb-2 primary-text">Local Name*</label>
-            <input type="text" id="local_name" name="local_name" required
-                   placeholder="Enter local name..."
-                   class="w-full border border-color rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-300 secondary-bg">
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-semibold mb-2 primary-text">Main Image*</label>
-          <label for="main_img" class="cursor-pointer inline-flex items-center space-x-3 bg-red-500 hover:bg-red-600 text-white px-5 py-2 rounded-lg shadow-md transition">
-            <i class="fas fa-upload"></i>
-            <span>Upload Image</span>
-          </label>
-          <input type="file" id="main_img" name="main_img" accept="image/*" required class="hidden">
-          <img id="img_preview" src="#" alt="Preview" class="mt-4 w-1/2 rounded border border-color hidden">
-        </div>
-
-        <div>
-          <label for="content" class="block font-semibold mb-2 primary-text">Blog Content*</label>
-          {{ form.media }}
-          {{ form.content }}
-        </div>
-
-        <div id="error" class="hidden text-red-600 font-semibold text-sm mt-2"></div>
-
-        <div class="flex justify-center">
-          <div class="w-full md:w-1/3">
-            <button type="submit"
-                    class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-6 rounded-lg transition w-full">
-              Publish Post
-            </button>
-          </div>
-        </div>
-      </form>
+  <form class="panel" id="post-form" method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="field">
+      <label for="title">Title</label>
+      <input type="text" id="title" name="title" maxlength="100" value="{{ post.title }}" required>
     </div>
 
-    <div id="toast" class="hidden fixed top-4 right-4 text-white px-4 py-3 rounded shadow-lg z-50 transition-opacity duration-300 z-[9999]">
-      <span id="toastMessage">Notification</span>
+    <div class="two">
+      <div class="field">
+        <label for="local_body">District or municipality</label>
+        <input type="text" id="local_body" name="local_body" value="{{ post.local_body }}" autocomplete="off" required>
+        <small id="value_check">Type 3 letters and pick one from the list.</small>
+      </div>
+      <div class="field">
+        <label for="local_name">What locals call the place</label>
+        <input type="text" id="local_name" name="local_name" value="{{ post.local_name }}" required>
+      </div>
     </div>
-  </main>
 
+    <div class="field">
+      <span class="label">Main photo</span>
+      <input class="file-input" type="file" id="main_img" name="main_img" accept="image/*" aria-label="Main photo" {% if not post %}required{% endif %}>
+      <label class="btn quiet" for="main_img"><i class="fas fa-image"></i> {% if post %}Change photo{% else %}Choose a photo{% endif %}</label>
+      <img id="img_preview" src="{{ post.m_img_url }}" alt="Selected photo" {% if not post %}hidden{% endif %}>
+    </div>
 
-  {% include 'blog/footer.html' %}
+    <div class="field">
+      <span class="label">Your story</span>
+      {{ form.media }}
+      {{ form.content }}
+    </div>
 
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
-  <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
-  <script src="{% static 'blog/js/local_level.js' %}"></script>
+    <div class="form-end">
+      {% if post %}
+        <a class="btn quiet" href="{% url 'blogdetail' post.id %}">Cancel</a>
+        <button class="btn">Save changes</button>
+      {% else %}
+        <a class="btn quiet" href="{% url 'blog' %}">Cancel</a>
+        <button class="btn">Publish</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}
 
-  <script>
-    
-    window.onload = function () {
-      const iframe = document.getElementById("id_content_iframe");
-      if (iframe) iframe.style.maxWidth = "100%";
-      start();
-    };
-
-    document.getElementById("local_body").onchange = function () {
-      const input = document.getElementById("local_body").value;
-      const check = document.getElementById("value_check");
-
-      if (display_names.includes(input)) {
-        check.style.color = "green";
-        check.innerHTML = "✓ Valid name selected.";
-      } else {
-        check.style.color = "red";
-        check.innerHTML = "You must select from the given options!";
-        document.getElementById("local_body").value = "";
-      }
-    };
-
-    document.getElementById("main_img").onchange = evt => {
-      const [file] = evt.target.files;
-      if (file) {
-        const preview = document.getElementById("img_preview");
-        preview.src = URL.createObjectURL(file);
-        preview.classList.remove("hidden");
-      }
-    };
-
-    function form_validation() {
-      const iframe = document.getElementById("id_content_iframe");
-      const content = iframe?.contentWindow?.document?.querySelector(".note-editable.card-block")?.textContent;
-
-      if (content && content.trim() !== "") {
-        return true;
-      } else {
-        showToast("Content field can't be empty!", 'error');
-        return false;
-      }
-    }
-
-  </script>
-
-    <script>
-  function showToast(message, type = 'info') {
-    const toast = document.getElementById("toast");
-    const toastMsg = document.getElementById("toastMessage");
-
-    // Reset background color classes
-    toast.classList.remove("bg-yellow-100", "text-yellow-800", "bg-red-500", "text-white");
-
-    // Apply based on type
-    if (type === 'error') {
-      toast.classList.add("bg-red-500", "text-white");
-    } else {
-      toast.classList.add("bg-yellow-100", "text-yellow-800");
-    }
-
-    toastMsg.textContent = message;
-    toast.classList.remove("hidden");
-    toast.classList.add("opacity-100");
-
-    setTimeout(() => {
-      toast.classList.add("opacity-0");
-      setTimeout(() => {
-        toast.classList.add("hidden");
-        toast.classList.remove("opacity-100", "opacity-0");
-      }, 300);
-    }, 3000);
-  }
-
-  "{% if error %}"
-    showToast("{{ error|escapejs }}", "error");
-  "{% endif %}"
-
-  "{% for message in messages %}"
-    showToast("{{ message|escapejs }}", "{{ message.level_tag }}");
-  "{% endfor %}"
-</script>
-</body>
-</html>
+{% block extra_body %}
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+<script src="{% static 'blog/js/local_level.js' %}"></script>
+<script src="{% static 'blog/js/forms.js' %}"></script>
+<script src="{% static 'blog/js/post-form.js' %}"></script>
+{% endblock %}
