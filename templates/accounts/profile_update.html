@@ -1,299 +1,65 @@
+{% extends 'base.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset='utf-8'>
-    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
-    <title>Update Your Profile</title>
-    <meta name='viewport' content='width=device-width, initial-scale=1'>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="/static/blog/new-design/main.css" rel="stylesheet">
-    <link href="/static/blog/new-design/header.css" rel="stylesheet">
-    <link href="/static/blog/new-design/profile_update.css" rel="stylesheet">
+{% block title %}Edit profile | Travel to Nepal{% endblock %}
 
-</head>
-<body>
-{% include 'blog/header-nav.html' %}
+{% block main %}
+<div class="wrap">
+  <div class="page-head">
+    {% block heading %}<h1>Edit your profile</h1>{% endblock %}
+  </div>
 
-    <div class="container mx-auto py-8 px-4">
-        <div class="max-w-4xl mx-auto">
-            <!-- Header -->
-            <div class="text-center mb-8">
-                <h1 class="text-3xl font-bold mb-2" style="color: var(--primary-text);">
-                    <i class="fas fa-user-edit mr-3"></i>Update Your Profile
-                </h1>
-                <p class="text-lg" style="color: var(--accent-color);">Keep your information up to date</p>
-            </div>
-
-            <!-- Profile Update Form -->
-            <div class="card p-8">
-                <form id="update_form" method="post" enctype='multipart/form-data' style="color: var(--primary-text);">
-                    {% csrf_token %}
-                    <input value="{{links}}" name="links" id="links" hidden>
-
-                    <!-- Profile Image Section -->
-                    <div class="text-center mb-8">
-                        <div class="profile-image-container mb-4">
-                            <img id="img_preview" class="profile-image" src="/{{user.profile.get_pp}}" alt="Profile Picture">
-                        </div>
-                        <div class="file-upload p-6 max-w-md mx-auto">
-                            <input type="file" class="hidden" id="main_img" name="main_img" accept="image/*">
-                            <label for="main_img" class="cursor-pointer">
-                                <i class="fas fa-camera text-3xl mb-2" style="color: var(--secondary-text);"></i>
-                                <p class="text-sm" style="color: var(--secondary-text);">Click to update profile picture</p>
-                                <p class="text-xs mt-1" style="color: var(--secondary-text);">PNG, JPG, GIF up to 10MB</p>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Basic Information -->
-                    <div class="mb-8">
-                        <h2 class="text-xl font-semibold mb-6" style="color: var(--primary-text);">
-                            <i class="fas fa-user mr-2"></i>Basic Information
-                        </h2>
-                        <div class="grid md:grid-cols-2 gap-6">
-                            <div>
-                                <label for="fname" class="block text-sm font-medium mb-2" style="color: var(--primary-text);">
-                                    First Name <span class="text-red-500">*</span>
-                                </label>
-                                <input type="text" class="form-input w-full p-3" placeholder="Enter your first name" id="fname" name="fname" value="{{user.first_name}}" required>
-                            </div>
-                            <div>
-                                <label for="lname" class="block text-sm font-medium mb-2" style="color: var(--primary-text);">Last Name</label>
-                                <input type="text" class="form-input w-full p-3" placeholder="Enter your last name" id="lname" name="lname" value="{{user.last_name}}">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Location Information -->
-                    <div class="mb-8">
-                        <h2 class="text-xl font-semibold mb-6" style="color: var(--primary-text);">
-                            <i class="fas fa-map-marker-alt mr-2"></i>Location
-                        </h2>
-                        <div class="grid md:grid-cols-2 gap-6">
-                            <div>
-                                <label for="country" class="block text-sm font-medium mb-2" style="color: var(--primary-text);">
-                                    Country <span class="text-red-500">*</span>
-                                </label>
-                                <select class="form-input w-full p-3" id="country" name="country" required>
-                                    {%if user.profile.country == "Nepal" %}<option value="Nepal" selected="selected">Nepal</option>
-                                    {%else%}<option value="Nepal">Nepal</option>
-                                    {%endif%}
-                                </select>
-                            </div>
-                            <div>
-                                <label for="local_body" class="block text-sm font-medium mb-2" style="color: var(--primary-text);">Local Address</label>
-                                {% if user.profile.country == "Nepal"%}
-                                <select class="form-input w-full p-3" id="local_body" name="local_body">
-                                </select>
-                                {% else %}
-                                <select class="form-input w-full p-3" id="local_body" name="local_body" disabled>
-                                    <option>Select address if country is Nepal</option>
-                                </select>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Bio Section -->
-                    <div class="mb-8">
-                        <h2 class="text-xl font-semibold mb-6" style="color: var(--primary-text);">
-                            <i class="fas fa-info-circle mr-2"></i>About You
-                        </h2>
-                        <label for="bio" class="block text-sm font-medium mb-2" style="color: var(--primary-text);">Short Bio</label>
-                        <textarea class="form-input w-full p-3 h-24 resize-none" placeholder="Tell us a bit about yourself..." id="bio" name="bio">{{user.profile.bio}}</textarea>
-                    </div>
-
-                    <!-- Social Media Links -->
-                    <div class="mb-8">
-                        <h2 class="text-xl font-semibold mb-6" style="color: var(--primary-text);">
-                            <i class="fas fa-share-alt mr-2"></i>Social Media Links
-                        </h2>
-                        <div class="grid md:grid-cols-2 gap-4">
-                            <div class="social-input">
-                                <i class="fab fa-twitter"></i>
-                                <input type="text" class="form-input w-full p-3" placeholder="https://twitter.com/username" id="twitter" name="twitter" {% if links.twitter == "" %} value ="" {%else%} value="{{links.twitter}}" {%endif%}>
-                            </div>
-                            <div class="social-input">
-                                <i class="fab fa-instagram"></i>
-                                <input type="text" class="form-input w-full p-3" placeholder="https://instagram.com/username" id="instagram" name="instagram" {% if links.instagram == "" %} value ="" {%else%} value="{{links.instagram}}" {%endif%}>
-                            </div>
-                            <div class="social-input">
-                                <i class="fab fa-facebook"></i>
-                                <input type="text" class="form-input w-full p-3" placeholder="https://facebook.com/username" id="facebook" name="facebook" {% if links.facebook == "" %} value ="" {%else%} value="{{links.facebook}}" {%endif%}>
-                            </div>
-                            <div class="social-input">
-                                <i class="fab fa-youtube"></i>
-                                <input type="text" class="form-input w-full p-3" placeholder="https://youtube.com/channel/..." id="youtube" name="youtube" {% if links.youtube == "" %} value ="" {%else%} value="{{links.youtube}}" {%endif%}>
-                            </div>
-                        </div>
-                        <div id="links_info" class="error-message text-center mt-4" style="display: none;">Please enter valid URLs</div>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="flex justify-between max-sm:flex-col max-sm:gap-4">
-                        <a href="{% url 'myblogs' request.user.username%}" class="btn-secondary px-8 py-3 text-center no-underline">
-                            <i class="fas fa-arrow-left mr-2"></i>Back to Profile
-                        </a>
-                        <button type="submit" class="btn-primary px-8 py-3" id="form_submit">
-                            <i class="fas fa-save mr-2"></i>Update Profile
-                        </button>
-                    </div>
-
-                    <div id="form_info" class="error-message text-center mt-4" style="display: none;"></div>
-                </form>
-            </div>
-        </div>
+  <form class="panel" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="photo-field">
+      <img class="avatar" id="img_preview" src="/{{ user.profile.get_pp|default:'media/userimage/user-icon.png' }}" alt="" width="96" height="96">
+      <div>
+        <input class="file-input" type="file" id="main_img" name="main_img" accept="image/*" aria-label="Profile picture">
+        <label class="btn quiet" for="main_img">Change picture</label>
+      </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="hidden fixed top-4 right-4 text-white px-4 py-3 rounded shadow-lg z-50 transition-opacity duration-300 z-[9999]">
-        <span id="toastMessage">Notification</span>
+    <div class="two">
+      <div class="field">
+        <label for="fname">First name</label>
+        <input type="text" id="fname" name="fname" value="{{ user.first_name }}" required>
+      </div>
+      <div class="field">
+        <label for="lname">Last name (optional)</label>
+        <input type="text" id="lname" name="lname" value="{{ user.last_name }}">
+      </div>
+      <div class="field">
+        <label for="country">Country</label>
+        <select id="country" name="country" data-value="{{ user.profile.country }}" required>
+          <option value="">Choose your country</option>
+          <option value="Nepal">Nepal</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="local_body">District</label>
+        <select id="local_body" name="local_body" data-value="{{ user.profile.local_address|default:'' }}">
+          <option value="">Only for Nepal</option>
+        </select>
+      </div>
     </div>
 
-    {{ links|json_script:"mylinks" }}
-    
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
-    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
-    <script src="{% static 'blog/js/local_level.js'%}"></script>
-    
-    <script>
-        
-        $("#update_form").on('submit', function(e) {
-            if ($('#password1').val() == $('#password2').val()) {
-              console.log($('#country').val())
-                if( $('#country').val() =="Nepal" && $('#local_body').val() == "Select address if country is Nepal" ){
-                  showToast("Please fill Local Address field", "error");
-                  return false;
-                }else{
-                  $("#form_submit").submit();
-                }
-            } else {
-                showToast("Fix the above error", "error");
-                return false;
-            }
-        })
+    <div class="field">
+      <label for="bio">About you</label>
+      <textarea id="bio" name="bio">{{ user.profile.bio }}</textarea>
+    </div>
 
-        $("#country").on('change', function(e) {
-            if ($("#country").val() == "Nepal") {
-                $("#local_body").removeAttr("disabled");
-            } else {
-                $("#local_body").prop("disabled", true);
-            }
-        })
+    <h2 class="form-section">Links (optional)</h2>
+    {% include 'accounts/social-links.html' %}
 
-        const isValidUrl = urlString => {
-            var urlPattern = new RegExp('^(https?:\\/\\/)?' + // validate protocol
-                '((([a-z\\d]([a-z\\d-]*[a-z\\d])*)\\.)+[a-z]{2,}|' + // validate domain name
-                '((\\d{1,3}\\.){3}\\d{1,3}))' + // validate OR ip (v4) address
-                '(\\:\\d+)?(\\/[-a-z\\d%_.~+]*)*' + // validate port and path
-                '(\\?[;&a-z\\d%_.~+=-]*)?' + // validate query string
-                '(\\#[-a-z\\d_]*)?$', 'i'); // validate fragment locator
-            return !!urlPattern.test(urlString);
-        }
+    <div class="form-end">
+      {% block cancel %}<a class="btn quiet" href="{% url 'myblogs' request.user.username %}">Cancel</a>{% endblock %}
+      <button class="btn">Save profile</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
 
-        $("#youtube, #twitter, #facebook, #instagram").change(function() {
-            if (this.value === "" || isValidUrl(this.value)) {
-            } else {
-                name = this.name
-                const mylink = JSON.parse(document.getElementById('mylinks').textContent);
-                this.value = mylink[String(name)]
-                showToast("Invalid URL format", "error");
-            }
-        });
-
-        // Toast notification function
-        function showToast(message, type = 'info') {
-            const toast = document.getElementById("toast");
-            const toastMsg = document.getElementById("toastMessage");
-
-            // Reset background color classes
-            toast.classList.remove("bg-yellow-100", "text-yellow-800", "bg-red-500", "text-white", "bg-green-500");
-
-            // Apply based on type
-            if (type === 'error') {
-                toast.classList.add("bg-red-500", "text-white");
-            } else if (type === 'success') {
-                toast.classList.add("bg-green-500", "text-white");
-            } else {
-                toast.classList.add("bg-yellow-100", "text-yellow-800");
-            }
-
-            toastMsg.textContent = message;
-            toast.classList.remove("hidden");
-            toast.classList.add("opacity-100");
-
-            setTimeout(() => {
-                toast.classList.add("opacity-0");
-                setTimeout(() => {
-                    toast.classList.add("hidden");
-                    toast.classList.remove("opacity-100", "opacity-0");
-                }, 300);
-            }, 3000);
-        }
-
-        // Image preview
-        document.getElementById('main_img').addEventListener('change', function(evt) {
-            const [file] = this.files;
-            if (file) {
-                const preview = document.getElementById('img_preview');
-                preview.src = URL.createObjectURL(file);
-            }
-        });
-
-        function country_opt_update() {
-            box = document.getElementById("country");
-            var iterator = countries.values();
-            for (let elements of iterator) {
-                newOption = new Option(elements, elements);
-                if ("{{user.profile.country}}" == elements) {
-                    box.add(newOption, 0);
-                    document.getElementById('country').getElementsByTagName('option')[0].selected = 'selected';
-                } else {
-                    box.add(newOption, undefined);
-                }
-            }
-        };
-
-        function start_ac_update() {
-            local_select = document.getElementById("local_body");
-            for (a in local_level) {
-                for (aa in local_level[a]) {
-                    for (aaa in local_level[a][aa]) {
-                        final = (aaa + " (" + a + ")");
-                        newOption = new Option(final, final);
-                        if ("{{user.profile.local_address}}" == final) {
-                            local_select.add(newOption, 0);
-                            document.getElementById('local_body').getElementsByTagName('option')[0].selected = 'selected';
-                        } else {
-                            local_select.add(newOption, undefined);
-                        }
-                    }
-                }
-            };
-        };
-
-        // Initialize
-        window.onload = function() {
-            country_opt_update();
-            start_ac_update();
-            
-            if ($("#country").val() == "Nepal") {
-                $("#local_body").removeAttr("disabled");
-            } else {
-                $("#local_body").prop("disabled", true);
-            }
-
-            // Handle Django messages
-            "{% for message in messages %}"
-            "{% if message.tags == 'error' %}"
-            showToast("{{ message|escapejs }}", "error");
-            "{% else %}"
-            showToast("{{ message|escapejs }}", "success");
-            "{% endif %}"
-            "{% endfor %}"
-        }
-    </script>
-</body>
-</html>
+{% block extra_body %}
+<script src="{% static 'blog/js/local_level.js' %}"></script>
+<script src="{% static 'blog/js/forms.js' %}"></script>
+<script>fillPlaces();</script>
+{% endblock %}

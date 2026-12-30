@@ -1,0 +1,12 @@
+{% load socialaccount %}
+<div class="or">or</div>
+<div class="oauth">
+  <form action="{% provider_login_url 'google' %}" method="POST">
+    {% csrf_token %}
+    <button class="btn quiet"><i class="fab fa-google"></i> Google</button>
+  </form>
+  <form action="{% provider_login_url 'github' %}" method="POST">
+    {% csrf_token %}
+    <button class="btn quiet"><i class="fab fa-github"></i> GitHub</button>
+  </form>
+</div>

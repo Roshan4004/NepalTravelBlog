@@ -1,0 +1,18 @@
+<div class="two">
+  <div class="field">
+    <label for="twitter"><i class="fab fa-x-twitter"></i> X</label>
+    <input type="url" id="twitter" name="twitter" placeholder="https://x.com/you" value="{% if links.twitter != 'None' %}{{ links.twitter }}{% endif %}">
+  </div>
+  <div class="field">
+    <label for="instagram"><i class="fab fa-instagram"></i> Instagram</label>
+    <input type="url" id="instagram" name="instagram" placeholder="https://instagram.com/you" value="{% if links.instagram != 'None' %}{{ links.instagram }}{% endif %}">
+  </div>
+  <div class="field">
+    <label for="facebook"><i class="fab fa-facebook-f"></i> Facebook</label>
+    <input type="url" id="facebook" name="facebook" placeholder="https://facebook.com/you" value="{% if links.facebook != 'None' %}{{ links.facebook }}{% endif %}">
+  </div>
+  <div class="field">
+    <label for="youtube"><i class="fab fa-youtube"></i> YouTube</label>
+    <input type="url" id="youtube" name="youtube" placeholder="https://youtube.com/@you" value="{% if links.youtube != 'None' %}{{ links.youtube }}{% endif %}">
+  </div>
+</div>

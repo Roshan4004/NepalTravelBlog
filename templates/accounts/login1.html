@@ -1,264 +1,34 @@
-{% load socialaccount %}
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset='utf-8'>
-    <meta name='viewport' content='width=device-width, initial-scale=1'>
-    <title>Welcome Back - Login</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="/static/blog/new-design/main.css" rel="stylesheet">
-    <link href="/static/blog/new-design/login.css" rel="stylesheet">
-    <link href="/static/blog/new-design/header.css" rel="stylesheet">
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Log in | Travel to Nepal{% endblock %}
 
-</head>
-<body>
-    <!-- Floating Background Shapes -->
-    <div class="floating-shapes">
-        <div class="shape shape-1"></div>
-        <div class="shape shape-2"></div>
-        <div class="shape shape-3"></div>
-    </div>
-
-{% include 'blog/header-nav.html' %}
-    
-
-    <!-- Login Form -->
-    <div class="flex items-center justify-center min-h-screen py-8 px-4">
-        <div class="login-container w-full max-w-md p-8">
-            <div class="login-form">
-                <!-- Header -->
-                <div class="text-center mb-8">
-                    <div class="welcome-text text-4xl font-bold mb-2">
-                        Welcome Back!
-                    </div>
-                    <p class="text-lg" style="color: var(--secondary-text);">
-                        Sign in to your account
-                    </p>
-                </div>
-
-                <!-- Login Form -->
-                <form action="login1" method="POST">
-                    {% csrf_token %}
-                    <input type="text" name="previous" value="{{previous}}" hidden>
-                    <input type="text" name="next" value="{{next}}" hidden>
-                    
-                    <!-- Username Field -->
-                    <div class="mb-6">
-                        <label for="username" class="block text-md font-medium mb-2" style="color: var(--primary-text);">
-                            Username <span class="text-red-500">*</span>
-                        </label>
-                        <div class="input-group">
-                            <input 
-                                type="text" 
-                                name="username" 
-                                id="username"
-                                class="form-input with-icon w-full p-4 pr-12" 
-                                placeholder="Enter your username" 
-                                required
-                            >
-                            <i class="input-icon fas fa-user"></i>
-                        </div>
-                    </div>
-
-                    <!-- Password Field -->
-                    <div class="mb-6">
-                        <label for="password" class="block text-md font-medium mb-2" style="color: var(--primary-text);">
-                            Password <span class="text-red-500">*</span>
-                        </label>
-                        <div class="input-group">
-                            <input 
-                                type="password" 
-                                name="password" 
-                                id="password"
-                                class="form-input with-icon w-full p-4 pr-12" 
-                                placeholder="Enter your password" 
-                                autocomplete="current-password"
-                                required
-                            >
-                            <i class="input-icon fas fa-lock"></i>
-                            <i class="password-toggle fas fa-eye" onclick="togglePassword()"></i>
-                        </div>
-                    </div>
-
-                    <!-- Remember Me & Forgot Password -->
-                    <div class="flex justify-between mb-6 max-sm:flex-col sm:items-center max-sm:gap-3">
-                        <label class="flex items-center">
-                            <input type="checkbox" class="mr-2 rounded border-gray-300" style="accent-color: #ff416c;">
-                            <span class="text-md" style="color: var(--secondary-text);">Remember me</span>
-                        </label>
-                        <a href="#" class="forgot-password text-md">Forgot password?</a>
-                    </div>
-
-                    <!-- Login Button -->
-                    <button type="submit" class="btn-primary w-full text-lg font-semibold">
-                        <i class="fas fa-sign-in-alt mr-2"></i>
-                        Sign In
-                    </button>
-                    <!-- Message Display -->
-                    <div id="form_info" class="text-md" style="display: none;"></div>
-                </form>
-
-                <div class="flex gap-3 justify-center m-2">
-                    <form action="{% provider_login_url 'google'  %}" method="POST">
-                                {% csrf_token %}
-                        <button type="submit" class="oauth-btn google-btn">
-                            <i class="fa-brands fa-google"></i>
-                        </button>
-                    </form>
-                    <form action="{% provider_login_url 'github'  %}" method="POST">
-                        {% csrf_token %}
-                        <button type="submit" class="oauth-btn github-btn">
-                            <i class="fa-brands fa-github"></i>
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Divider -->
-                <div class="divider">
-                    <span>or</span>
-                </div>
-
-                <!-- Sign Up Link -->
-                <div class="text-center">
-                    <p class="text-md" style="color: var(--secondary-text);">
-                        Don't have an account? 
-                        <a href="{% url 'register' %}" class="font-semibold" style="color: #ff416c; text-decoration: none;">
-                            Create one now
-                        </a>
-                    </p>
-                </div>
-            </div>
+{% block main %}
+<div class="split">
+  <div class="split-photo" style="background-image: url('{% static 'blog/swayambhunath.jpg' %}')"></div>
+  <div class="split-form">
+    <h1>Welcome back</h1>
+    <form action="{% url 'login1' %}" method="POST">
+      {% csrf_token %}
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" name="username" id="username" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <div class="label-row">
+          <label for="password">Password</label>
+          <a href="{% url 'account_reset_password' %}">Forgot password?</a>
         </div>
-    </div>
+        <div class="with-button">
+          <input type="password" name="password" id="password" autocomplete="current-password" required>
+          <button type="button" class="btn quiet" data-show="password">Show</button>
+        </div>
+      </div>
+      <button class="btn wide">Log in</button>
+    </form>
+    {% include 'accounts/oauth.html' %}
+    <p>New here? <a href="{% url 'register' %}">Create an account</a></p>
+  </div>
+</div>
+{% endblock %}
 
-{% include 'blog/footer.html' %}
-
-
-    <!-- Scripts -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
-    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
-    
-    <script>
-        // Password toggle functionality
-        function togglePassword() {
-            const passwordInput = document.getElementById('password');
-            const toggleIcon = document.querySelector('.password-toggle');
-            
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                toggleIcon.classList.remove('fa-eye');
-                toggleIcon.classList.add('fa-eye-slash');
-            } else {
-                passwordInput.type = 'password';
-                toggleIcon.classList.remove('fa-eye-slash');
-                toggleIcon.classList.add('fa-eye');
-            }
-        }
-
-        // Form input animations
-        document.querySelectorAll('.form-input').forEach(input => {
-            input.addEventListener('focus', function() {
-                this.parentElement.classList.add('focused');
-            });
-            
-            input.addEventListener('blur', function() {
-                this.parentElement.classList.remove('focused');
-            });
-        });
-
-        // Handle Django messages
-        document.addEventListener('DOMContentLoaded', function() {
-            "{% for message in messages %}"
-                const formInfo = document.getElementById('form_info');
-                "{% if message.tags == 'error' %}"
-                    formInfo.className = 'error-message';
-                "{% else %}"
-                    formInfo.className = 'success-message';
-                "{% endif %}"
-                formInfo.innerHTML = '<i class="fas fa-info-circle mr-2"></i>{{ message }}';
-                formInfo.style.display = 'block';
-                
-                // Auto-hide after 5 seconds
-                setTimeout(() => {
-                    formInfo.style.display = 'none';
-                }, 5000);
-            "{% endfor %}"
-        });
-
-        // Add ripple effect to button
-        document.querySelector('.btn-primary').addEventListener('click', function(e) {
-            const button = e.target;
-            const ripple = document.createElement('span');
-            const rect = button.getBoundingClientRect();
-            const size = Math.max(rect.width, rect.height);
-            const x = e.clientX - rect.left - size / 2;
-            const y = e.clientY - rect.top - size / 2;
-            
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = x + 'px';
-            ripple.style.top = y + 'px';
-            ripple.classList.add('ripple');
-            
-            button.appendChild(ripple);
-            
-            setTimeout(() => {
-                ripple.remove();
-            }, 600);
-        });
-
-        // Form validation feedback
-        document.querySelectorAll('input[required]').forEach(input => {
-            input.addEventListener('invalid', function() {
-                this.style.borderColor = '#ef4444';
-                this.style.boxShadow = '0 0 0 3px rgba(239, 68, 68, 0.1)';
-            });
-            
-            input.addEventListener('input', function() {
-                if (this.validity.valid) {
-                    this.style.borderColor = '#10b981';
-                    this.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.1)';
-                } else {
-                    this.style.borderColor = 'var(--border-color)';
-                    this.style.boxShadow = 'none';
-                }
-            });
-        });
-
-        // Keyboard navigation
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                const inputs = document.querySelectorAll('input[type="text"], input[type="password"]');
-                const currentIndex = Array.from(inputs).findIndex(input => input === document.activeElement);
-                
-                if (currentIndex < inputs.length - 1) {
-                    e.preventDefault();
-                    inputs[currentIndex + 1].focus();
-                }
-            }
-        });
-    </script>
-
-    <style>
-        .ripple {
-            position: absolute;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.6);
-            transform: scale(0);
-            animation: ripple-animation 0.6s linear;
-            pointer-events: none;
-        }
-
-        @keyframes ripple-animation {
-            to {
-                transform: scale(4);
-                opacity: 0;
-            }
-        }
-
-        .focused .input-icon {
-            color: #ff416c !important;
-        }
-    </style>
-</body>
-</html>
+{% block extra_body %}<script src="{% static 'blog/js/forms.js' %}"></script>{% endblock %}

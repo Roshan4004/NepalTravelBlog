@@ -1,8 +1,11 @@
-<body style="background-color: cyan;">
-    <p style="font-size: 35;text-align: center;">A token has been sent to your email account, follow the link to verify it</p>
-    <p style="font-size:30 ;">You can close this page after you see the link in gmail!!
-    Check in spam folder if not found.</p>
-    </body>
-    {% for message in messages %}
-    <p style="border-style: double;width: 30%;background-color: aquamarine">{{message}}</p>
-    {% endfor %}
+{% extends 'base.html' %}
+{% block title %}Check your email | Travel to Nepal{% endblock %}
+
+{% block main %}
+<div class="wrap">
+  <div class="empty">
+    <h1>Check your email</h1>
+    <p>We sent you a link to verify your account. If you can't find it, look in the spam folder.</p>
+  </div>
+</div>
+{% endblock %}
