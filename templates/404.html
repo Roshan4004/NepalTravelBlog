@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Page not found | Travel to Nepal{% endblock %}
+
+{% block main %}
+<div class="wrap">
+  <div class="empty">
+    <h1>This path doesn't lead anywhere</h1>
+    <p>The page may have been moved or deleted.</p>
+    <a class="btn" href="{% url 'blog' %}">Back to all stories</a>
+  </div>
+</div>
+{% endblock %}

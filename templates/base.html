@@ -1,0 +1,38 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Travel to Nepal{% endblock %}</title>
+  <meta name="description" content="{% block description %}Stories, places and people from around Nepal.{% endblock %}">
+  <link rel="icon" href="{% static 'blog/flag.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martel:wght@700;800&family=Mukta:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'blog/css/site.css' %}">
+  <noscript><style>.card[hidden] { display: flex !important; } #show-more { display: none; }</style></noscript>
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-csrf="{{ csrf_token }}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  {% include 'blog/header-nav.html' %}
+
+  <div id="toasts" role="status" aria-live="polite">
+    {% for message in messages %}
+      <div class="toast {{ message.level_tag }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+
+  <main id="main">
+    {% block main %}{% endblock %}
+  </main>
+
+  {% include 'blog/footer.html' %}
+
+  <script src="{% static 'blog/js/site.js' %}"></script>
+  {% block extra_body %}{% endblock %}
+</body>
+</html>
