@@ -1,48 +1,26 @@
-<div id="ai-narration-container">
-    <button id="ai-trigger-button" onclick="avatar_options()">
-      <i class="fas fa-robot"></i>
-      <span>AI Narration</span>
-    </button>
-    
-    <!-- Options Panel -->
-    <div id="avatar-options-panel">
-      <div class="panel-header">
-        <div class="panel-title">AI Narration Settings</div>
-        <button class="close-panel" onclick="closeOptionsPanel()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      
-      <div class="option-group">
-        <label class="option-label">Select Language</label>
-        <select id="avatar-select">
-          <option value="">-- Choose Language --</option>
-          <option value="en">English</option>
-          <option value="ne">Nepali</option>
-        </select>
-      </div>
-      
-      <button id="avatar-select-button" class="btn btn-primary">Load Avatar</button>
-    </div>
-    
-    <!-- Avatar Container -->
-    <div id="avatar-container">
-      <div class="avatar-header">
-        <div class="avatar-title">
-          <i class="fas fa-robot"></i>
-          <span>AI Narration</span>
-        </div>
-        <div class="avatar-actions">
-          <button class="avatar-action-btn" id="min-button-wrapper">
-            <i class="fas fa-minus"></i>
-          </button>
-          <button class="avatar-action-btn" id="close-avatar">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-      </div>
-      
-      <div id="root" data-avatarId="{{post.id}}" data-language="" data-token="{{csrf_token}}"></div>
-    
+{% load static %}
+<div id="avatar-options-panel" role="dialog" aria-label="Listen to this story">
+  <div class="panel-header">
+    <strong>Listen to this story</strong>
+    <button class="icon-btn" onclick="closeOptionsPanel()" aria-label="Close"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="field">
+    <label for="avatar-select">Language</label>
+    <select id="avatar-select">
+      <option value="en">English</option>
+      <option value="ne">Nepali</option>
+    </select>
+  </div>
+  <button id="avatar-select-button" class="btn wide">Load the narrator</button>
+</div>
+
+<div id="avatar-container" data-bundle="{% static 'dist/assets/index-b101d2d1.js' %}">
+  <div class="avatar-header">
+    <strong id="avatar-title">Narration</strong>
+    <div>
+      <button class="icon-btn" id="min-button-wrapper" aria-label="Minimise"><i class="fas fa-minus"></i></button>
+      <button class="icon-btn" id="close-avatar" aria-label="Close"><i class="fas fa-times"></i></button>
     </div>
   </div>
+  <div id="root" data-avatarId="{{ post.id }}" data-language="" data-token="{{ csrf_token }}"></div>
+</div>

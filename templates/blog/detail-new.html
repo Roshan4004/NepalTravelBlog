@@ -1,571 +1,147 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>{{ post.title }} - Travel to Nepal</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  
-  <!-- Theme CSS -->
-  <link rel="stylesheet" href="{% static 'blog/new-design/main.css' %}">
-  <link rel="stylesheet" href="{% static 'blog/new-design/header.css' %}">
-  <link rel="stylesheet" href="{% static 'blog/new-design/detail.css' %}">
-  <link rel="stylesheet" href="{% static 'blog/new-design/for-avatar.css' %}">
+{% extends 'base.html' %}
+{% load static blog_extras %}
+{% block title %}{{ post.title|clean_title }} | Travel to Nepal{% endblock %}
+{% block description %}{{ post.content|excerpt|truncatewords:28 }}{% endblock %}
 
+{% block extra_head %}
+<meta property="og:title" content="{{ post.title|clean_title }}">
+<meta property="og:image" content="{{ post.m_img_url|photo:1200 }}">
+<link rel="stylesheet" href="{% static 'blog/new-design/for-avatar.css' %}">
+{% endblock %}
 
-</head>
-<body class="primary-bg">
-  <!-- Header & Navigation -->
-  {% include 'blog/header-nav.html' %}
+{% block main %}
+<article class="wrap" id="post" data-url="{% url 'blogdetail' post.id %}" data-user="{{ request.user.username }}">
+  <header class="story-head">
+    <p class="place">
+      <i class="fas fa-location-dot"></i>
+      {{ post.styled_localbody|clean_title }}{% if post.local_name and post.local_name != 'NA' %}, {{ post.local_name }}{% endif %}
+    </p>
+    <h1>{{ post.title|clean_title }}</h1>
 
-  <!-- Delete Confirmation Modal -->
-  <div id="fordelete" class="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center hidden">
-    <div class="secondary-bg rounded-xl shadow-xl max-w-md w-full mx-4">
-      <div class="p-6">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xl font-bold primary-text">Delete Post</h3>
-          <button onclick="document.getElementById('fordelete').classList.add('hidden');document.getElementById('mainpart').classList.remove('hidden');" 
-                  class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-        </div>
-        
-        <p class="mb-4 secondary-text">Are you sure you want to delete your blog?</p>
-        
-        <form method="post" action="{% url 'blogdelete' post.id %}">
-          {% csrf_token %}
-          <div class="mb-4">
-            <h4 class="font-bold text-lg accent-text">{{ post.title }}</h4>
-          </div>
-          
-          <div class="flex justify-end space-x-3">
-            <button type="button" 
-                    onclick="document.getElementById('fordelete').classList.add('hidden');document.getElementById('mainpart').classList.remove('hidden');"
-                    class="secondary-bg border border-color hover-bg px-4 py-2 rounded-lg transition">
-              Cancel
-            </button>
-            <button type="submit" 
-                    class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition">
-              Delete
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main Content -->
-  <div id="mainpart" class="blog-container px-4 py-8">
-    <div class="mb-8">
-      <!-- Hero Section -->
-      <div class="blog-hero-image mb-8" style="background-image: url('{{ post.m_img_url }}')">
-        <div class="blog-overlay max-sm:p-0">
-          <div class="flex justify-between items-end">
-            <div>
-              <h1 class="text-3xl md:text-4xl font-bold mb-2 title-overlay max-sm:hidden">{{ post.title }}</h1>
-              <div class="flex items-left space-x-4 flex-col sm:flex-row sm:items-center p-0">
-                <span class="max-sm:hidden">
-                  <i class="fas fa-map-marker-alt mr-2"></i> {{ post.styled_localbody }}
-                </span>
-                <span>
-                  <i class="fas fa-clock mr-2 max-sm:font-extrabold"></i> {{ post.created }} NST
-                </span>
-              </div>
-            </div>
-          </div>
+    <div class="byline">
+      <div class="person">
+        <img class="avatar" src="/{{ post.author.profile.get_pp }}" alt="" width="48" height="48">
+        <div>
+          <p><a href="{% url 'myblogs' post.author.username %}">{{ post.author }}</a></p>
+          <p class="meta">{{ post.created|date:"j F Y" }}, {{ views }} view{{ views|pluralize }}</p>
         </div>
       </div>
-      <!-- Action Buttons -->
-      <div class="flex flex-wrap gap-3 mb-8">
-        {% if post.author == request.user %}
-          <a href="{% url 'blogupdate' post.id %}" 
-             class="action-button secondary-bg border border-color">
-            <i class="fas fa-edit mr-2"></i> Update
-          </a>
-          
-          <button onclick="document.getElementById('fordelete').classList.remove('hidden');document.getElementById('mainpart').classList.add('hidden');"
-                  class="action-button bg-red-100 text-red-700 hover:bg-red-200">
-            <i class="fas fa-trash mr-2"></i> Delete
-          </button>
+
+      <div class="actions">
+        <button class="btn quiet {% if post_is_liked %}liked{% endif %}" id="like-button" aria-label="Like this story" aria-pressed="{{ post_is_liked|yesno:'true,false' }}">
+          <i class="{{ post_is_liked|yesno:'fas,far' }} fa-heart"></i> <span>{{ post.likes.count }}</span>
+        </button>
+        <a class="btn quiet" href="#comments" aria-label="Go to comments"><i class="far fa-comment"></i> {{ comment|length }}</a>
+        {% if post.for_avatar %}
+          <button class="btn quiet" onclick="avatar_options()"><i class="fas fa-headphones"></i> Listen</button>
         {% endif %}
-        
-        <button onclick="avatar_options()" 
-                class="action-button secondary-bg border border-color group relative">
-          <i class="fas fa-robot mr-2"></i> AI Narration Video
-        </button>
+        {% if post.author == request.user %}
+          <a class="btn quiet" href="{% url 'blogupdate' post.id %}"><i class="fas fa-pen"></i> Edit</a>
+          <button class="btn quiet" onclick="document.getElementById('delete-dialog').showModal()"><i class="fas fa-trash"></i> Delete</button>
+        {% endif %}
       </div>
-      
-      <!-- Content Stats -->
-      <div class="flex items-center justify-between mb-8 py-3 px-4 secondary-bg rounded-xl border border-color">
-        <button onclick="location.hash = 'comment_area'" 
-                class="flex items-center space-x-2 hover-bg-details px-3 py-2 rounded-lg">
-          <i class="fas fa-comment text-blue-500"></i>
-          <span class="font-medium">{{ post.number_of_comment|make_list|first }}</span>
-          <span class="secondary-text hidden md:inline">Comments</span>
-        </button>
-        
-        <div class="flex items-center space-x-2">
-          {% if post_is_liked == True %}
-            <button onclick="likefunction()" 
-                    class="like-button flex items-center space-x-2 text-red-500">
-              <i class="fas fa-heart" id="like_icon"></i>
-              <span id="number_of_likes" class="font-medium ml-1">{{ number_of_likes|make_list|first }}</span>
-            </button>
-          {% else %}
-            <button onclick="likefunction()" 
-                    class="like-button flex items-center space-x-2 hover:text-red-500">
-              <i class="far fa-heart " id="like_icon"></i>
-              <span id="number_of_likes" class="font-medium ml-1">{{ number_of_likes|make_list|first }}</span>
-            </button>
-          {% endif %}
-          <span class="secondary-text hidden md:inline">Likes</span>
-        </div>
-        
-        <div class="flex items-center space-x-2">
-          <i class="far fa-eye text-purple-500"></i>
-          <span class="font-medium">{{views}}</span>
-          <span class="secondary-text hidden md:inline">Views</span>
-        </div>
+    </div>
+  </header>
+
+  <div class="photo story-photo"><img src="{{ post.m_img_url|photo:1600 }}" alt=""></div>
+
+  <div class="story-grid">
+    <div class="story">{{ post.content|safe }}</div>
+
+    <aside>
+      <div class="side-box">
+        <img class="avatar" src="/{{ post.author.profile.get_pp }}" alt="" width="72" height="72">
+        <h2>{{ post.author }}</h2>
+        {% if post.author.profile.bio %}<p>{{ post.author.profile.bio }}</p>{% endif %}
+        <p class="meta">
+          {% if post.author.profile.country == 'Nepal' %}{{ post.author.profile.local_address|default:'Nepal' }}{% else %}{{ post.author.profile.country }}{% endif %}<br>
+          Joined {{ post.author.date_joined|date:"F Y" }}
+        </p>
       </div>
-      
-      <!-- Blog Content -->
-      <div class="blog-content secondary-bg rounded-2xl p-6 md:p-10 mb-8 border border-color">
-        <div class="sm:hidden secondary-text"><i class="fas fa-map-marker-alt mr-2 "></i> {{ post.styled_localbody }}</div>
-        <h1 class="text-3xl md:text-4xl font-bold mb-2 title-overlay text-center sm:hidden mt-5">{{ post.title }}</h1>
-        {{ post.content|safe }}
-      </div>
-      
-      <!-- Author and Content Sidebar -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Author Section -->
-        <div class="author-card secondary-bg rounded-2xl p-6 border border-color lg:order-2">
-          <div class="flex flex-col items-center mb-6">
-            <div class="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden mb-4">
-              <img src="/{{ post.author.profile.get_pp }}" alt="{{ post.author }}'s profile" class="w-full h-full object-cover">
-            </div>
-            <h3 class="text-xl font-bold mb-1">{{ post.author }}</h3>
-            <p class="secondary-text text-center mb-4">{{ post.author.profile.bio }}</p>
-            
-            <div class="w-full mb-4">
-              <div class="flex items-center mb-2">
-                <i class="fas fa-map-marker-alt mr-2 accent-text"></i>
-                <span>
-                  {% if post.author.profile.country == 'Nepal' %}
-                    {{ post.author.profile.local_address }}
-                  {% else %}
-                    {{ post.author.profile.country }}
-                  {% endif %}
-                </span>
-              </div>
-              
-              <div class="flex items-center mb-2">
-                <i class="fas fa-calendar-alt mr-2 accent-text"></i>
-                <span>Joined: {{ post.author.date_joined|date:"M d, Y" }}</span>
-              </div>
-              
-              <div class="flex items-center">
-                <i class="fas fa-sign-in-alt mr-2 accent-text"></i>
-                <span>Last login: {{ post.author.last_login|date:"M d, Y" }}</span>
-              </div>
-            </div>
-            
-            <a href="{% url 'myblogs' post.author.username %}" 
-               class="w-full bg-blue-500 hover:bg-blue-600 text-white text-center py-2 rounded-lg transition">
-              View Profile
+
+      {% if author_posts %}
+        <div class="side-more">
+          <h2>More from {{ post.author }}</h2>
+          {% for a_post in author_posts %}
+            <a class="side-post" href="{% url 'blogdetail' a_post.id %}">
+              <div class="photo"><img src="{{ a_post.m_img_url|photo:200 }}" alt="" loading="lazy"></div>
+              <div>{{ a_post.title|clean_title|truncatechars:70 }}<p class="meta">{{ a_post.created|date:"j M Y" }}</p></div>
             </a>
-          </div>
-          
-          <!-- Author's Other Posts -->
-          {% if author_posts %}
-            <div class="pt-4 border-t border-color">
-              <h4 class="text-lg font-bold mb-4 accent-text">More from this author</h4>
-              <div class="space-y-4">
-                {% for a_post in author_posts %}
-                  <a href="{% url 'blogdetail' a_post.id %}" 
-                     class="flex items-center space-x-3 hover-bg-details p-3 rounded-lg transition">
-                    <div class="w-16 h-16 rounded-lg overflow-hidden bg-gray-200">
-                      <img src="{{ a_post.m_img_url }}" alt="{{ a_post.title }}" class="w-full h-full object-cover">
-                    </div>
-                    <div>
-                      <h5 class="font-bold line-clamp-1">{{ a_post.title }}</h5>
-                      <p class="text-sm secondary-text">{{ a_post.created|date:"M d, Y" }}</p>
-                    </div>
-                  </a>
-                {% endfor %}
-              </div>
-            </div>
-          {% endif %}
+          {% endfor %}
         </div>
-        
-        <!-- Comments Section -->
-        <div id="comment_area" class="secondary-bg rounded-2xl p-6 border border-color lg:col-span-2">
-          <div class="flex justify-between items-center mb-6">
-            <h3 class="text-xl font-bold">Comments ({{ post.number_of_comment }})</h3>
+      {% endif %}
+    </aside>
+  </div>
+
+  <section class="comments" id="comments">
+    <h2>Comments ({{ comment|length }})</h2>
+
+    {% if not request.user.is_authenticated %}
+      <p><a href="{% url 'login1' %}">Log in</a> to leave a comment.</p>
+    {% elif not post_is_commented %}
+      <form method="POST">
+        {% csrf_token %}
+        <div class="field">
+          <label for="comment">Your comment</label>
+          <textarea name="comment" id="comment" placeholder="Been there? Share a tip or a memory." required></textarea>
+        </div>
+        <button class="btn">Post comment</button>
+      </form>
+    {% endif %}
+
+    {% for cmnt in comment %}
+      <div class="comment" data-id="{{ cmnt.id }}">
+        <div class="person">
+          <img class="avatar" src="/{{ cmnt.user.profile.get_pp|default:'media/userimage/user-icon.png' }}" alt="" width="40" height="40">
+          <div>
+            <p><strong>{{ cmnt.user }}</strong></p>
+            <p class="meta">{{ cmnt.created_on|date:"j M Y" }}</p>
           </div>
-          
-          <!-- Comment Form -->
-          {% if not post_is_commented and request.user.is_authenticated %}
-            <form id="commentform" method="POST" name="commentform" class="mb-8">
-              {% csrf_token %}
-              <div class="flex space-x-3 mb-3">
-                <div class="comment-avatar">
-                  <i class="fas fa-user text-lg"></i>
-                </div>
-                <div class="flex-1">
-                  <textarea class="w-full px-4 py-3 rounded-lg border border-color focus:outline-none focus:ring-2 focus:ring-blue-300 secondary-bg" 
-                            name="comment" id="comment" 
-                            placeholder="Share your thoughts..." required></textarea>
-                </div>
-              </div>
-              <div class="flex justify-end space-x-3">
-                <button type="reset" id="cmnt_cancel" class="secondary-bg border border-color hover-bg px-4 py-2 rounded-lg transition hidden">
-                  Cancel
-                </button>
-                <button type="submit" id="cmnt_submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition">
-                  Post Comment
-                </button>
-              </div>
-            </form>
+        </div>
+        <p class="comment-text">{{ cmnt.body }}</p>
+        {% if cmnt.user == request.user %}
+          <form class="comment-edit" hidden>
+            <textarea aria-label="Edit your comment" required>{{ cmnt.body }}</textarea>
+            <div class="actions">
+              <button class="btn">Save</button>
+              <button type="button" class="btn quiet" data-action="cancel">Cancel</button>
+            </div>
+          </form>
+        {% endif %}
+        <div class="comment-tools">
+          {% if request.user in cmnt.cmnt_likes.all %}
+            <button class="liked" data-action="like" aria-label="Like this comment"><i class="fas fa-heart"></i> <span>{{ cmnt.cmnt_likes.count }}</span></button>
+          {% else %}
+            <button data-action="like" aria-label="Like this comment"><i class="far fa-heart"></i> <span>{{ cmnt.cmnt_likes.count }}</span></button>
           {% endif %}
-          
-          <!-- Comments List -->
-          <div class="space-y-6">
-            {% for cmnt in comment %}
-              <div class="comment-box secondary-bg rounded-xl p-4 border border-color">
-                <div class="flex justify-between items-start mb-3">
-                  <div class="flex items-center space-x-3">
-                    <div class="comment-avatar">
-                      <i class="fas fa-user text-lg"></i>
-                    </div>
-                    <div>
-                      <h4 class="font-bold">{{ cmnt.user }}</h4>
-                      <p class="text-sm secondary-text">{{ cmnt.created_on|date:"M d, Y" }}</p>
-                    </div>
-                  </div>
-                  
-                  {% if post_is_commented and cmnt.user == request.user %}
-                    <div class="flex space-x-2">
-                      <button onclick="deletecmnt('{{ cmnt.id }}')" 
-                              class="text-red-500 hover:text-red-700">
-                        <i class="fas fa-trash"></i>
-                      </button>
-                      <button onclick="updatecmnt('{{ cmnt.id }}')" id="commentupdate" 
-                              class="text-blue-500 hover:text-blue-700">
-                        <i class="fas fa-edit"></i>
-                      </button>
-                    </div>
-                  {% endif %}
-                </div>
-                
-                <div class="mb-4">
-                  <div id="cmnt_body_old{{ cmnt.id }}">
-                    <p class="whitespace-pre-line">{{ cmnt.body|linebreaks }}</p>
-                  </div>
-                  <div id="cmnt_body_new{{ cmnt.id }}" class="hidden"></div>
-                </div>
-                
-                <div class="flex items-center space-x-4">
-                  {% if request.user in cmnt.cmnt_likes.all %}        
-                    <button onclick="commlikefunction('{{ cmnt.id }}')" 
-                            class="cmnt-like-button_{{cmnt.id}} text-red-500">
-                      <i class="fas fa-heart" id="cmnt_like_icon_{{cmnt.id}}"></i>
-                      <span id="number_of_comment_likes{{ cmnt.id }}" class="ml-1">{{ cmnt.number_of_comment_likes|make_list|first }}</span>
-                    </button>
-                  {% else %}
-                    <button onclick="commlikefunction('{{ cmnt.id }}')" 
-                            class="cmnt-like-button_{{cmnt.id}} hover:text-red-500">
-                      <i class="far fa-heart" id="cmnt_like_icon_{{cmnt.id}}"></i>
-                      <span id="number_of_comment_likes{{ cmnt.id }}" class="ml-1">{{ cmnt.number_of_comment_likes|make_list|first }}</span>
-                    </button>
-                  {% endif %}
-                  
-                  <span id="cmntupdate_info{{ cmnt.id }}" class="cmnt-info bg-blue-100 text-blue-800 hidden"></span>
-                </div>
-                
-                <!-- Comment Edit Form -->
-                {% if post_is_commented and cmnt.user == request.user %}
-                  <form class="cmntupdateform mt-4 hidden" name="cmntupdateform" id="cmntupdateform">
-                    {% csrf_token %}
-                    <div class="flex space-x-3">
-                      <div class="comment-avatar">
-                        <i class="fas fa-user text-lg"></i>
-                      </div>
-                      <div class="flex-1">
-                        <input type="text" id="cmnt_id{{ cmnt.id }}" value="{{ cmnt.id }}" hidden>
-                        {% comment %} <input type="text" id="original_comment" value="{{cmnt.body}}"> {% endcomment %}
-                        <input type="text" id="cmnt_real_body{{ cmnt.id }}" value="{{ cmnt.body }}" hidden>
-                        <textarea class="w-full px-4 py-3 rounded-lg border border-color focus:outline-none focus:ring-2 focus:ring-blue-300 secondary-bg " 
-                                  name="commentupdate" id="commentupdate{{ cmnt.id }}">{{ cmnt.body }}</textarea>
-                      </div>
-                    </div>
-                    <div class="flex justify-end space-x-3 mt-3">
-                      <button type="reset" onclick="cmntupdate_cancel('{{ cmnt.id }}')" 
-                              class="secondary-bg border border-color hover-bg px-4 py-2 rounded-lg transition">
-                        Cancel
-                      </button>
-                      <button type="submit" 
-                              class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition">
-                        Update
-                      </button>
-                    </div>
-                  </form>
-                {% endif %}
-              </div>
-            {% endfor %}
-          </div>
+          {% if cmnt.user == request.user %}
+            <button data-action="edit">Edit</button>
+            <button data-action="delete">Delete</button>
+          {% endif %}
         </div>
       </div>
-    </div>
-  </div>
-      <div id="toast" class="hidden fixed top-4 right-4 text-white px-4 py-3 rounded shadow-lg z-50 transition-opacity duration-300 z-[9999]">
-      <span id="toastMessage">Notification</span>
-    </div>
+    {% empty %}
+      <p class="muted">No comments yet.</p>
+    {% endfor %}
+  </section>
+</article>
 
-    {% include 'blog/avatar-overlay.html' %}
-  <!-- Footer -->
-  {% include 'blog/footer.html' %}
+{% if post.author == request.user %}
+<dialog id="delete-dialog">
+  <h2>Delete this story?</h2>
+  <p>“{{ post.title|clean_title }}” and its comments will be gone for good.</p>
+  <form method="post" action="{% url 'blogdelete' post.id %}" class="form-end">
+    {% csrf_token %}
+    <button type="button" class="btn quiet" onclick="this.closest('dialog').close()">Keep it</button>
+    <button class="btn">Delete</button>
+  </form>
+</dialog>
+{% endif %}
 
-  <!-- JavaScript Libraries -->
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-  <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
-  
-  <!-- Main JavaScript -->
-  <script>
-    var $jq = jQuery.noConflict();
-  </script>
-<script>
-  // Post like function
-function likefunction(){
-  "{% if request.user.is_authenticated %}"
-  $jq.ajax({
-      type : "GET", 
-      url: "{% url 'blogdetail' post.id %}",
-      data: {
-      form: "likefunction",
-      },           
-      success: function(data){
-      let num_of_likes = data.new_number_of_likes == "" ? "" : data.new_number_of_likes[0];
-      
-      if (data.color != "red") {
-          $jq('#number_of_likes').html(" "+num_of_likes);   
-          $jq('#like_icon').removeClass('fas').addClass('far');
-          $jq('.like-button').removeClass('text-red-500').addClass('hover:text-red-500');
-          
-      } else {  
-          $jq('#number_of_likes').html(" "+num_of_likes); 
-          $jq('#like_icon').removeClass('far').addClass('fas');
-          $jq('.like-button').removeClass('hover:text-red-500').addClass('text-red-500');
+{% if post.for_avatar %}{% include 'blog/avatar-overlay.html' %}{% endif %}
+{% endblock %}
 
-      }
-      },   
-      error: function() {
-      console.log("Error occurred");
-      }
-  });
-  "{% else %}"
-  showToast("You have to login to like a post..", 'error');
-  "{% endif %}"
-}
-
-function commlikefunction(a){
-  "{% if request.user.is_authenticated %}"
-    $jq.ajax({
-      type : "GET", 
-      url: "{% url 'blogdetail' post.id %}",
-      data: {
-        cmnt_id: a,
-        form: "cmntlikefunction",
-      },           
-      success: function(data){
-        let num_of_comm_likes = data.new_number_of_comm_likes == "" ? "" : data.new_number_of_comm_likes[0];
-        
-        if (data.color != "red") {
-          $jq('#number_of_comment_likes'+a).html(" "+num_of_comm_likes);
-          $jq('#cmnt_like_icon_'+a).removeClass('fas').addClass('far');
-          $jq('.cmnt-like-button_'+a).removeClass('text-red-500').addClass('hover:text-red-500');
-        } else {  
-          $jq('#number_of_comment_likes'+a).html(" "+num_of_comm_likes);
-          $jq('#cmnt_like_icon_'+a).removeClass('far').addClass('fas');
-          $jq('.cmnt-like-button_'+a).removeClass('hover:text-red-500').addClass('text-red-500');
-        }
-      },   
-      error: function() {
-        console.log("Error occurred");
-      }
-    });
-  "{% else %}"
-    showToast("You have to login to like a comment!.", 'error');
-  "{% endif %}"
-}
-
-function deletecmnt(id) {
-  $jq.ajax({
-    type : "POST", 
-    url: "{% url 'blogdetail' post.id %}",
-    data: {
-      cmnt_id: id,
-      csrfmiddlewaretoken: $jq('input[name=csrfmiddlewaretoken]').val(),
-      form: "commentdeletefunction",
-    },  
-    success: function(data){
-      if(data.msg != "Error"){
-        window.location.assign("{% url 'blogdetail' post.id %}")
-      } else {
-        showToast("Error", 'error');
-      }
-    },   
-    error: function() {
-      showToast("Error", 'error');
-    } 
-  });
-}
-
-$jq(document).on('submit', '.cmntupdateform', function(e){
-  e.preventDefault();
-  var form = $jq(this);
-  var id = form.find('input[id^="cmnt_id"]').val();
-  var newBody = form.find('textarea[id^="commentupdate"]').val();
-  var oldBody= $jq("#cmnt_real_body"+id).val()
-  console.log(oldBody)
-
-  if(oldBody==newBody){
-    showToast("Make change before submitting!", 'error');
-    return;
-  }else if(newBody==""){
-    showToast("Comment can't be empty!", 'error');
-    return;
-  }
-  $jq.ajax({
-  type : "POST", 
-  url: "{% url 'blogdetail' post.id %}",
-  data: {
-    cmnt_id: id,
-    new_body: newBody,
-    csrfmiddlewaretoken: $jq('input[name=csrfmiddlewaretoken]').val(),
-    form: "cmntupdatefunction",
-  },           
-  success: function(data){
-    if(data.msg != "Error"){
-      $jq('#cmnt_body_old'+id).css("display","none");
-      $jq('#cmnt_body_new'+id).html(data.updated_body);
-      $jq('#cmnt_body_new'+id).css("display","block");
-      form.hide();
-      showToast("Comment Updated!", 'info');
-
-    } else {
-      showToast("Error updating!", 'error');
-    }
-  },   
-  error: function() {
-    showToast("Error updating!", 'error');
-
-  }
-});
-});
-
-"{% if not post_is_commented and request.user.is_authenticated %}"
-  document.getElementById("cmnt_cancel").onclick = function() {
-    $jq('#comment').css('height','auto');
-    $jq('#cmnt_submit').hide();
-    $jq('#cmnt_cancel').hide();
-  };
-  
-  document.getElementById("comment").onclick = function() {
-    "{% if not request.user.is_authenticated %}"
-      window.location.assign("{% url 'login1' %}");
-    "{% else %}"
-      $jq('#cmnt_cancel').show();
-      $jq('#cmnt_submit').show();
-    "{% endif %}"
-  };
-"{% elif request.user.is_authenticated %}"
-  document.getElementById("commentupdate").onclick = function() {
-    $jq('#cmntupdateform').show()
-    $jq('#cmntupdate_submit').show(); 
-    $jq('#cmntupdatecancel').show();
-  };
-"{% endif %}"
-
-
-  function cmntupdate_cancel(id){
-    $jq('#cmntupdateform').hide();
-  }
-
-  function updatecmnt(id){
-    $jq('#cmntupdateform'+id).show();
-  }
-
-</script>
-
-
-  <script>
-
-    function adjustRootDiv() {
-      const rootDiv = document.getElementById('root');
-      const avatarMobile = document.getElementById('avatar-mobile');
-      const parentWrapper = document.querySelector('#sidebar-avatar'); 
-
-      if (window.innerWidth <= 768) {
-        if (avatarMobile && !avatarMobile.contains(rootDiv)) {
-          $jq("#play-pause-wrapper").css("margin-bottom","-5vh");
-          if($jq("#avatar-select-button").html() == "Close Avatar") {
-            $jq("#min-button-wrapper").css("display","block");
-          }
-          avatarMobile.appendChild(rootDiv);
-        }
-      } else {
-        if (parentWrapper && !parentWrapper.contains(rootDiv)) {
-          $jq("#play-pause-wrapper").css("margin-bottom","-8vh");
-          $jq("#min-button-wrapper").css("display","none");
-          parentWrapper.appendChild(rootDiv);
-        }
-      }
-    }
-
-    window.addEventListener('load', adjustRootDiv);
-    window.addEventListener('resize', adjustRootDiv);
-  </script>
-
-  <script>
-  function showToast(message, type = 'info') {
-    const toast = document.getElementById("toast");
-    const toastMsg = document.getElementById("toastMessage");
-
-    // Reset background color classes
-    toast.classList.remove("bg-yellow-100", "text-yellow-800", "bg-red-500", "text-white");
-
-    // Apply based on type
-    if (type === 'error') {
-      toast.classList.add("bg-red-500", "text-white");
-    } else {
-      toast.classList.add("bg-yellow-100", "text-yellow-800");
-    }
-
-    toastMsg.textContent = message;
-    toast.classList.remove("hidden");
-    toast.classList.add("opacity-100");
-
-    setTimeout(() => {
-      toast.classList.add("opacity-0");
-      setTimeout(() => {
-        toast.classList.add("hidden");
-        toast.classList.remove("opacity-100", "opacity-0");
-      }, 300);
-    }, 3000);
-  }
-
-  "{% if error %}"
-    showToast("{{ error|escapejs }}", "error");
-  "{% endif %}"
-
-  "{% for message in messages %}"
-    showToast("{{ message|escapejs }}", "{{ message.level_tag }}");
-  "{% endfor %}"
-  </script>
-
-  <script src="{% static 'blog/new-design/for-avatar.js' %}"></script>
-  <script src="{% static 'dist/assets/index-b101d2d1.js' %}"></script>
-</body>
-</html>
+{% block extra_body %}
+<script src="{% static 'blog/js/post-detail.js' %}"></script>
+{% if post.for_avatar %}<script src="{% static 'blog/new-design/for-avatar.js' %}"></script>{% endif %}
+{% endblock %}
