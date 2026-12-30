@@ -14,5 +14,6 @@ urlpatterns = [
     path('myblogs/<slug:pk>',views.myblogs,name="myblogs"),
     path('get_titles/',views.get_titles,name="get_titles"),
     path('post_ai/',views.post_ai,name="post_ai"),
+    path('ask_gemini/',views.ask_gemini,name="ask_gemini"),
     path('audio_visual/',views.audio_visual,name="audio_visual")
 ]

@@ -290,10 +290,25 @@ def get_titles(request):
 import io, base64
 from PIL import Image
 
+def valid_api_key(request):
+    sent_key=request.headers.get('X-API-Key','')
+    return bool(settings.POST_AI_KEY) and hmac.compare_digest(sent_key.encode(),settings.POST_AI_KEY.encode())
+
+#the cron script on serv00 asks gemini through this
+@api_view(['POST'])
+def ask_gemini(request):
+    if not valid_api_key(request):
+        return Response({"msg":"Invalid API key"},status=403)
+    url=f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent"
+    try:
+        r=requests.post(url,headers={'x-goog-api-key':settings.GEMINI_KEY},json={'contents':request.data.get('contents')},timeout=100)
+        return Response(r.json(),status=r.status_code)
+    except (requests.RequestException,ValueError):
+        return Response({"msg":"Gemini is not responding"},status=503)
+
 @api_view(['POST'])
 def post_ai(request):
-    sent_key=request.headers.get('X-API-Key','')
-    if not settings.POST_AI_KEY or not hmac.compare_digest(sent_key.encode(),settings.POST_AI_KEY.encode()):
+    if not valid_api_key(request):
         return Response({"msg":"Invalid API key"},status=403)
     title=request.data.get('title')
     local_body=request.data.get('local_body')

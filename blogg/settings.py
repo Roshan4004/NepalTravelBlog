@@ -24,7 +24,7 @@ CLOUDINARY_SECRET=os.environ.get("api_secret")
 POST_AI=os.environ.get("POST_AI")
 GET_TITLES=os.environ.get("GET_TITLES")
 POST_AI_KEY=os.environ.get("POST_AI_KEY","")
-GEMINI_MODEL=os.environ.get("GEMINI_MODEL","gemini-3.8-flash")
+GEMINI_MODEL=os.environ.get("GEMINI_MODEL","gemini-3.5-flash-lite")
 CLOUDINARY_PROXY=os.environ.get("CLOUDINARY_PROXY")
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
