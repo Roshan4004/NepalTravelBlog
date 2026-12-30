@@ -37,6 +37,7 @@ httpx2==2.18.4
 idna==3.22
 jsonfield==3.2.0
 kombu==5.7.0
+nh3==0.3.8
 oauthlib==4.0.1
 pillow==13.0.0
 prompt-toolkit==3.0.53

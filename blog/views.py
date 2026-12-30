@@ -7,6 +7,7 @@ from django.shortcuts import redirect
 from django.db.models import Q
 from django.shortcuts import render,redirect,get_object_or_404
 from .forms import PostForm
+from .clean import clean_html
 from django.contrib.auth.models import User
 import json
 import cloudinary
@@ -189,7 +190,7 @@ def UpdatePost(request,pk):
         for test in old_imgs:
             if test not in new_imgs:
                 cloudinary.uploader.destroy("summernote/"+test[72:len(test)-4])
-        Post.objects.filter(id=pk).update(title=title,local_body=local_body,local_name=local_name,content=new_content)
+        Post.objects.filter(id=pk).update(title=title,local_body=local_body,local_name=local_name,content=clean_html(new_content))
         if main_img_new:
             obj=Post.objects.get(id=pk)
             prev_m_img_url=obj.m_img_url
@@ -257,7 +258,7 @@ def postcreate(request):
                 )
                 new_cloudinary_url = upload_result["url"]
                 new_content = new_content.replace(original_src_url, new_cloudinary_url)
-        Post.objects.create(title=title,local_body=local_body,local_name=local_name,content=new_content,author=request.user,m_img_url=m_img_url["url"])
+        Post.objects.create(title=title,local_body=local_body,local_name=local_name,content=clean_html(new_content),author=request.user,m_img_url=m_img_url["url"])
         return redirect("blog")
     return render(request, 'blog/post.html',context)
 

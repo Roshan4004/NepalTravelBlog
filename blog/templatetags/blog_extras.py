@@ -2,6 +2,9 @@ import html
 import re
 
 from django import template
+from django.utils.safestring import mark_safe
+
+from blog.clean import clean_html
 
 register = template.Library()
 
@@ -25,3 +28,9 @@ def clean_title(title):
 def excerpt(content):
     text = re.sub(r'<[^>]*>', ' ', content)
     return ' '.join(html.unescape(text).split())
+
+
+@register.filter
+def story(content):
+    # older posts were saved without cleaning, so clean again when showing
+    return mark_safe(clean_html(content))
