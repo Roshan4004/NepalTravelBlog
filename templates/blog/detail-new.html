@@ -6,7 +6,7 @@
 {% block extra_head %}
 <meta property="og:title" content="{{ post.title|clean_title }}">
 <meta property="og:image" content="{{ post.m_img_url|photo:1200 }}">
-<link rel="stylesheet" href="{% static 'blog/new-design/for-avatar.css' %}">
+<link rel="stylesheet" href="{% static 'blog/new-design/for-avatar.css' %}?v=2">
 {% endblock %}
 
 {% block main %}
@@ -143,5 +143,5 @@
 
 {% block extra_body %}
 <script src="{% static 'blog/js/post-detail.js' %}"></script>
-{% if post.for_avatar %}<script src="{% static 'blog/new-design/for-avatar.js' %}"></script>{% endif %}
+{% if post.for_avatar %}<script src="{% static 'blog/new-design/for-avatar.js' %}?v=2"></script>{% endif %}
 {% endblock %}
