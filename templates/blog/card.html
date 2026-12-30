@@ -1,0 +1,10 @@
+{% load blog_extras %}
+<a class="card" href="{% url 'blogdetail' post.id %}" {% if hide %}hidden{% endif %}>
+  <div class="photo">
+    <img src="{{ post.m_img_url|photo:640 }}" alt="" loading="lazy">
+  </div>
+  <p class="place">{{ post.styled_localbody|clean_title }}</p>
+  <h3>{{ post.title|clean_title }}</h3>
+  <p class="card-text">{{ post.content|excerpt|truncatewords:26 }}</p>
+  <p class="meta">{{ post.author }}, {{ post.created|date:"j M Y" }}</p>
+</a>

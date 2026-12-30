@@ -1,0 +1,5 @@
+<form class="search" action="{% url 'blog' %}" role="search">
+  <i class="fas fa-search"></i>
+  <input type="search" name="search" value="{{ request.GET.search }}" placeholder="Search a place or a title" aria-label="Search stories">
+  <button class="btn">Search</button>
+</form>

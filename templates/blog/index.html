@@ -1,132 +1,76 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Travel to Nepal - Blog</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+{% extends 'base.html' %}
+{% load static blog_extras %}
+{% block title %}Travel to Nepal | Stories from around Nepal{% endblock %}
 
-  <link rel="stylesheet" href="/static/blog/new-design/index.css">
-  <link rel="stylesheet" href="/static/blog/new-design/main.css">
-  <link rel="stylesheet" href="/static/blog/new-design/header.css">
+{% block main %}
+{% with search=request.GET.search %}
 
-</head>
-<body class="primary-bg min-h-screen">
-  
-{% include 'blog/header-nav.html' %}
-
-  <main class="container mx-auto px-4 py-8 mt-4">
-
-    <!-- Toast Notification -->
-    <div id="toast" class="hidden fixed top-4 right-4 text-white px-4 py-3 rounded shadow-lg z-50 transition-opacity duration-300">
-      <span id="toastMessage">Notification</span>
+{% if not search %}
+<section class="hero">
+  <div class="hero-photo" role="img" aria-label="Swayambhunath stupa in Kathmandu, hung with prayer flags"
+       style="background-image: url('{% static 'blog/swayambhunath.jpg' %}')"></div>
+  <div class="wrap">
+    <div class="hero-text">
+      <h1>Nepal, one story at a time</h1>
+      <p>Old courtyards, mountain trails and the people who live beside them.</p>
+      {% include 'blog/search.html' %}
     </div>
+  </div>
+  <a class="hero-credit" href="https://commons.wikimedia.org/wiki/File:Swayambhunath_2018.jpg">Photo: Nabin K. Sapkota, CC BY-SA 4.0</a>
+</section>
+{% endif %}
 
-    
-    <!-- Blog posts grid -->
-    {% if post_list %}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-      {% for post in post_list %}
-      <a href="{% url 'blogdetail' post.id %}" class="card secondary-bg rounded-lg overflow-hidden shadow-md border border-color">
-        <div class="post-image" style="background-image: url({{post.m_img_url}}?container=focus&resize_w=1500&url={{post.m_img_url}})"></div>
-        <div class="p-6">
-          <h3 class="text-xl font-bold mb-2 highlight-text truncate">{{post.title}}</h3>
-          <div class="post-content secondary-text mb-4">
-            {{post.content|striptags|safe}}
-          </div>
-          <div class="flex justify-between items-center mt-4">
-            <div class="flex items-center">
-              <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-2">
-                <i class="fas fa-user text-sm secondary-text"></i>
-              </div>
-              <span class="text-sm font-medium primary-text">{{ post.author }}</span>
-            </div>
-            <span class="text-sm secondary-text">{{ post.created|date:"M d, Y" }}</span>
-          </div>
-          <div class="mt-4">
-            <span class="inline-block bg-gray-100 rounded-full px-3 py-1 text-sm font-semibold secondary-text">
-              {{post.styled_localbody}}
-            </span>
-          </div>
+<div class="wrap">
+  {% if search %}
+    <div class="results-head">
+      {% if error %}
+        <h1>Nothing found for “{{ search }}”</h1>
+        <p>Try a district or a town, like Bhaktapur or Mustang. Here are all the stories meanwhile.</p>
+      {% else %}
+        <h1>Stories about “{{ search }}”</h1>
+        <p>{{ post_list|length }} stor{{ post_list|length|pluralize:"y,ies" }} found. <a href="{% url 'blog' %}">See all stories</a></p>
+      {% endif %}
+      {% include 'blog/search.html' %}
+    </div>
+  {% endif %}
+
+  {% if post_list %}
+    {% if not search %}
+      {% with post=post_list.0 %}
+      <a class="lead" href="{% url 'blogdetail' post.id %}">
+        <div class="photo"><img src="{{ post.m_img_url|photo:1100 }}" alt=""></div>
+        <div>
+          <p class="place">{{ post.styled_localbody|clean_title }}</p>
+          <h2>{{ post.title|clean_title }}</h2>
+          <p class="card-text">{{ post.content|excerpt|truncatewords:45 }}</p>
+          <p class="meta">{{ post.author }}, {{ post.created|date:"j M Y" }}</p>
         </div>
       </a>
+      {% endwith %}
+      <h2 class="section-title">More stories</h2>
+    {% endif %}
+
+    <div class="cards" id="stories">
+      {% for post in post_list %}
+        {% if search or not forloop.first %}
+          {% if forloop.counter > 13 %}
+            {% include 'blog/card.html' with hide=True %}
+          {% else %}
+            {% include 'blog/card.html' %}
+          {% endif %}
+        {% endif %}
       {% endfor %}
     </div>
-    {% else %}
-    <div class="text-center py-12">
-      <div class="inline-block p-4 bg-gray-100 rounded-full mb-6">
-        <i class="fas fa-file-alt text-4xl secondary-text"></i>
-      </div>
-      <h3 class="text-2xl font-bold primary-text mb-2">No posts yet</h3>
-      <p class="secondary-text mb-6">Be the first to share your travel experiences!</p>
-      <a href="{% url 'blogpost' %}" class="inline-block bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-6 rounded-lg transition">Create Post</a>
-    </div>
+    {% if post_list|length > 13 %}
+      <div class="more"><button id="show-more" class="btn quiet">Show more stories</button></div>
     {% endif %}
-  </main>
-  
-
-{% include 'blog/footer.html' %}
-
-  <script>
-    // Post content truncation
-    "{% for post in post_list %}"
-      var title = document.getElementById('{{post.id}}title');
-      var content = document.getElementById('{{post.id}}content');
-      
-      if (title) {
-        if (title.textContent.length > 30) {
-          title.textContent = title.textContent.substring(0, 30) + '...';
-        }
-      }
-      
-      if (content) {
-        if (content.textContent.length > 120) {
-          content.textContent = content.textContent.substring(0, 120) + '...';
-        }
-      }
-    "{% endfor %}"
-  </script>
-
-  <script>
-  function showToast(message, type = 'info') {
-    const toast = document.getElementById("toast");
-    const toastMsg = document.getElementById("toastMessage");
-
-    // Reset background color classes
-    toast.classList.remove("bg-yellow-100", "text-yellow-800", "bg-red-500", "text-white");
-
-    // Apply based on type
-    if (type === 'error') {
-      toast.classList.add("bg-red-500", "text-white");
-    } else {
-      toast.classList.add("bg-yellow-100", "text-yellow-800");
-    }
-
-    toastMsg.textContent = message;
-    toast.classList.remove("hidden");
-    toast.classList.add("opacity-100");
-
-    setTimeout(() => {
-      toast.classList.add("opacity-0");
-      setTimeout(() => {
-        toast.classList.add("hidden");
-        toast.classList.remove("opacity-100", "opacity-0");
-      }, 300);
-    }, 3000);
-  }
-
-  // Show error if it exists
-  "{% if error %}"
-    showToast("{{ error|escapejs }}", "error");
-  "{% endif %}"
-
-  "{% for message in messages %}"
-    showToast("{{ message|escapejs }}", "{{ message.level_tag }}");
-  "{% endfor %}"
-</script>
-
-
-</body>
-</html>
+  {% else %}
+    <div class="empty">
+      <h2>No stories yet</h2>
+      <p>Be the first to share a place you love.</p>
+      <a class="btn" href="{% url 'blogpost' %}">Write a story</a>
+    </div>
+  {% endif %}
+</div>
+{% endwith %}
+{% endblock %}

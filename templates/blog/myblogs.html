@@ -1,234 +1,59 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>My Blogs - Travel to Nepal</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  
-  <link rel="stylesheet" href="{% static 'blog/new-design/main.css' %}">
-  <link rel="stylesheet" href="{% static 'blog/new-design/header.css' %}">
-  <link rel="stylesheet" href="{% static 'blog/new-design/myblogs.css' %}">
+{% extends 'base.html' %}
+{% load blog_extras %}
+{% block title %}{{ author.username }} | Travel to Nepal{% endblock %}
 
-</head>
-<body class="primary-bg min-h-screen">
-  <!-- Header & Navigation -->
-  {% include 'blog/header-nav.html' %}
+{% block main %}
+<div class="wrap">
+  <section class="profile">
+    <img class="avatar" src="/{{ author.profile.get_pp }}" alt="" width="140" height="140">
+    <div class="profile-info">
+      <h1>{% if author.first_name %}{{ author.first_name }} {{ author.last_name }}{% else %}{{ author.username }}{% endif %}</h1>
+      <p class="muted">@{{ author.username }}</p>
+      {% if author.profile.bio %}<p>{{ author.profile.bio }}</p>{% endif %}
 
-  <main class="container mx-auto px-4 py-8 max-w-6xl">
-    <!-- Error message -->
-    <div id="error_bar" class="hidden py-3 px-4 mb-6 rounded-lg bg-yellow-100 text-yellow-800 text-center">
-      Not found
-    </div>
-    
-    <!-- Profile Section -->
-    <div class="profile-card secondary-bg border border-color mb-8">
-      <div class="p-6">
-        <div class="flex justify-between items-start mb-4">
-          <h2 class="text-2xl font-bold primary-text">Profile</h2>
-          {% if request.user == author %}
-            <a href="{% url 'profile_update' author.username %}" 
-               class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition flex items-center">
-              <i class="fas fa-edit mr-2"></i> Update
-            </a>
-          {% endif %}
-        </div>
-        
-        <div class="flex flex-col md:flex-row items-center gap-6">
-          <!-- Profile Image -->
-          <div class="flex-shrink-0">
-            <div class="w-48 h-48 rounded-xl overflow-hidden border-4 border-white shadow-lg">
-              <img src="/{{author.profile.get_pp}}" alt="{{author.username}}'s profile" 
-                   class="w-full h-full object-cover">
-            </div>
-          </div>
-          
-          <!-- Profile Info -->
-          <div class="flex-grow">
-            <h1 class="text-3xl font-bold mb-2">
-              {{author.first_name}} {{author.last_name}}
-              <span class="text-lg font-normal secondary-text">(@{{author.username}})</span>
-            </h1>
-            
-            <div class="flex items-center mb-3">
-              <i class="fas fa-envelope mr-2 accent-text"></i>
-              <span>{{author.email}}</span>
-            </div>
-            
-            <div class="mb-4">
-              <p class="mb-2">
-                <i class="fas fa-map-marker-alt mr-2 accent-text"></i>
-                From <b>{{author.profile.country}}</b>
-                {% if author.profile.local_address %}
-                  - {{author.profile.local_address}}
-                {% endif %}
-              </p>
-              
-              <p class="mb-2">
-                <i class="fas fa-calendar-alt mr-2 accent-text"></i>
-                Joined: {{author.date_joined|date:"M d, Y"}}
-              </p>
-            </div>
-            
-            <!-- Bio -->
-            <div class="bg-blue-50 rounded-lg p-4 mb-4 border border-blue-200">
-              <p class="italic text-lg accent-text">
-                "{{author.profile.bio}}"
-              </p>
-            </div>
-            
-            <!-- Stats -->
-            <div class="flex items-center justify-between mb-4">
-              <div class="stat-badge bg-blue-100 text-blue-800">
-                <i class="fas fa-file-alt mr-2"></i>
-                {{posts|length}} Posts
-              </div>
-              
-              <div class="flex space-x-3">
-                {% if links.instagram != "None" and links.instagram != "" %}
-                  <a href="{{links.instagram}}" class="social-icon bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white">
-                    <i class="fab fa-instagram"></i>
-                  </a>
-                {% endif %}
-                
-                {% if links.twitter != "None" and links.twitter != "" %}
-                  <a href="{{links.twitter}}" class="social-icon bg-blue-400 text-white" target="_blank">
-                    <i class="fa-brands fa-square-x-twitter"></i>
-                  </a>
-                {% endif %}
-                
-                {% if links.facebook != "None" and links.facebook != "" %}
-                  <a href="{{links.facebook}}" class="social-icon bg-blue-600 text-white">
-                    <i class="fab fa-facebook-f"></i>
-                  </a>
-                {% endif %}
-                
-                {% if links.youtube != "None" and links.youtube != "" %}
-                  <a href="{{links.youtube}}" class="social-icon bg-red-600 text-white">
-                    <i class="fab fa-youtube"></i>
-                  </a>
-                {% endif %}
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="facts">
+        <span><i class="fas fa-location-dot"></i> {% if author.profile.local_address %}{{ author.profile.local_address }}, {% endif %}{{ author.profile.country }}</span>
+        <span><i class="fas fa-calendar"></i> Joined {{ author.date_joined|date:"F Y" }}</span>
+        {% if author.email %}<span><i class="fas fa-envelope"></i> {{ author.email }}</span>{% endif %}
+      </div>
+
+      <div class="socials">
+        {% if links.instagram and links.instagram != "None" %}<a class="btn quiet" href="{{ links.instagram }}" aria-label="Instagram" target="_blank" rel="noopener"><i class="fab fa-instagram"></i></a>{% endif %}
+        {% if links.twitter and links.twitter != "None" %}<a class="btn quiet" href="{{ links.twitter }}" aria-label="X" target="_blank" rel="noopener"><i class="fab fa-x-twitter"></i></a>{% endif %}
+        {% if links.facebook and links.facebook != "None" %}<a class="btn quiet" href="{{ links.facebook }}" aria-label="Facebook" target="_blank" rel="noopener"><i class="fab fa-facebook-f"></i></a>{% endif %}
+        {% if links.youtube and links.youtube != "None" %}<a class="btn quiet" href="{{ links.youtube }}" aria-label="YouTube" target="_blank" rel="noopener"><i class="fab fa-youtube"></i></a>{% endif %}
       </div>
     </div>
-    
-    <!-- Blog Posts Section -->
-    <div class="mb-8">
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold primary-text">Blog Posts</h2>
-        <span class="stat-badge bg-purple-100 text-purple-800">
-          {{posts|length}} {{posts|length|pluralize:"post,posts"}}
-        </span>
-      </div>
-      
-      {% if posts %}
-        <div class="post-grid">
-          {% for post in posts %}
-            <div class="post-card secondary-bg border border-color overflow-hidden">
-              <!-- Post Image -->
-              <div class="h-48 overflow-hidden">
-                <img src="{{post.m_img_url}}" alt="{{post.title}}" 
-                     class="w-full h-full object-cover transition duration-500 hover:scale-105">
-              </div>
-              
-              <!-- Post Content -->
-              <div class="p-5">
-                <div class="flex justify-between items-start mb-3">
-                  <div>
-                    <span class="flex items-center text-sm secondary-text mb-1">
-                      <i class="fas fa-map-marker-alt mr-1"></i>
-                      {{post.styled_localbody}}
-                    </span>
-                    <h3 class="text-xl font-bold line-clamp-1">{{post.title}}</h3>
-                  </div>
-                  <span class="text-sm secondary-text">{{post.created|date:"M d"}}</span>
-                </div>
-                
-                <!-- Stats -->
-                <div class="flex justify-between items-center mb-4">
-                  <div class="flex space-x-3">
-                    <div class="flex items-center text-sm secondary-text">
-                      <i class="fas fa-heart mr-1 text-red-500"></i>
-                      {{post.number_of_likes|slice:2}}
-                    </div>
-                    <div class="flex items-center text-sm secondary-text">
-                      <i class="fas fa-comment mr-1 text-blue-500"></i>
-                      {{post.number_of_comment|slice:2}}
-                    </div>
-                  </div>
-                  
-                  <a href="{% url 'blogdetail' post.id %}" 
-                     class="text-sm bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-full transition">
-                    Read More
-                  </a>
-                </div>
-              </div>
-            </div>
-          {% endfor %}
-        </div>
+    {% if request.user == author %}
+      <a class="btn quiet" href="{% url 'profile_update' author.username %}"><i class="fas fa-pen"></i> Edit profile</a>
+    {% endif %}
+  </section>
+
+  {% if posts %}
+    <h2 class="section-title">{{ posts|length }} stor{{ posts|length|pluralize:"y,ies" }}</h2>
+    <div class="cards" id="stories">
+      {% for post in posts %}
+        {% if forloop.counter > 12 %}
+          {% include 'blog/card.html' with hide=True %}
+        {% else %}
+          {% include 'blog/card.html' %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% if posts|length > 12 %}
+      <div class="more"><button id="show-more" class="btn quiet">Show more stories</button></div>
+    {% endif %}
+  {% else %}
+    <h2 class="section-title">Stories</h2>
+    <div class="empty">
+      {% if request.user == author %}
+        <h3>You haven't written anything yet</h3>
+        <p>Start with a place you know well.</p>
+        <a class="btn" href="{% url 'blogpost' %}">Write a story</a>
       {% else %}
-        <div class="secondary-bg rounded-xl p-8 text-center border border-color">
-          <div class="inline-block p-4 bg-blue-100 text-blue-600 rounded-full mb-4">
-            <i class="fas fa-file-alt text-3xl"></i>
-          </div>
-          <h3 class="text-xl font-bold mb-2">No posts yet</h3>
-          <p class="mb-4 secondary-text">You haven't created any blog posts yet. Share your travel experiences with the world!</p>
-          <a href="{% url 'blogpost' %}" class="inline-block bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-6 rounded-lg transition">
-            <i class="fas fa-plus mr-2"></i>Create Your First Post
-          </a>
-        </div>
+        <h3>{{ author.username }} hasn't written anything yet</h3>
       {% endif %}
     </div>
-  </main>
-      <div id="toast" class="hidden fixed top-4 right-4 text-white px-4 py-3 rounded shadow-lg z-50 transition-opacity duration-300">
-      <span id="toastMessage">Notification</span>
-    </div>
-
-  <!-- Footer -->
-  {% include 'blog/footer.html' %}
-
-  <script>
-  function showToast(message, type = 'info') {
-    const toast = document.getElementById("toast");
-    const toastMsg = document.getElementById("toastMessage");
-
-    // Reset background color classes
-    toast.classList.remove("bg-yellow-100", "text-yellow-800", "bg-red-500", "text-white");
-
-    // Apply based on type
-    if (type === 'error') {
-      toast.classList.add("bg-red-500", "text-white");
-    } else {
-      toast.classList.add("bg-yellow-100", "text-yellow-800");
-    }
-
-    toastMsg.textContent = message;
-    toast.classList.remove("hidden");
-    toast.classList.add("opacity-100");
-
-    setTimeout(() => {
-      toast.classList.add("opacity-0");
-      setTimeout(() => {
-        toast.classList.add("hidden");
-        toast.classList.remove("opacity-100", "opacity-0");
-      }, 300);
-    }, 3000);
-  }
-
-  // Show error if it exists
-  "{% if error %}"
-    showToast("{{ error|escapejs }}", "error");
-  "{% endif %}"
-
-  "{% for message in messages %}"
-    showToast("{{ message|escapejs }}", "{{ message.level_tag }}");
-  "{% endfor %}"
-</script>
-</body>
-</html>
+  {% endif %}
+</div>
+{% endblock %}
